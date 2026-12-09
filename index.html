@@ -33,12 +33,29 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
 #appearanceButton{display:none;position:fixed;top:72px;left:14px;z-index:4}
 #soundToggle{position:fixed;top:72px;right:14px;z-index:4}
 .wardrobe-note{font-size:12px;color:#d5d9e2;line-height:1.45}
+#hud{align-items:flex-start}
+.profile-pill,.stats-pill{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#10182beF,#26324aE8);border:1px solid #d5b66e;border-radius:15px;padding:10px 15px;box-shadow:0 6px 24px #0007}
+.avatar-mark{width:45px;height:45px;border:2px solid #d9b96c;border-radius:50%;display:grid;place-items:center;color:#f5dc9c;font-size:25px;background:radial-gradient(circle at 35% 25%,#715b72,#17243b 72%)}
+.profile-name{font-size:18px;color:#f4dfae}
+.profile-level{font:10px Arial,sans-serif;letter-spacing:1.5px;color:#c7cddd;margin-top:3px}
+.stats-pill{font-size:14px;gap:14px}
+#questPanel{position:fixed;top:88px;left:14px;z-index:3;display:flex;gap:11px;align-items:center;padding:11px 15px;max-width:320px;background:linear-gradient(120deg,#151b30ed,#211c30e8);border:1px solid #bca064;border-radius:12px;box-shadow:0 8px 25px #0006}
+.quest-symbol{font-size:26px;color:#e7c56e}
+.quest-eyebrow{font:10px Arial,sans-serif;letter-spacing:1.6px;color:#d5b66f;margin-bottom:4px}
+#questPanel b{display:block;color:#fff0ca;font-size:15px}
+#questPanel small{display:block;color:#c9ced9;font:12px Arial,sans-serif;margin-top:4px;line-height:1.35}
+#compassPanel{position:fixed;top:14px;right:14px;z-index:3;width:76px;height:76px;border:1px solid #c9ab6a;border-radius:50%;background:radial-gradient(circle,#29334d,#11182b 70%);box-shadow:0 5px 20px #0008;display:grid;place-items:center;color:#f5daa0}
+#compassPanel b{position:absolute;top:5px;font:11px Arial,sans-serif}
+#compassPanel span{font-size:29px;text-shadow:0 0 12px #d8b76b}
+#controlPanel{position:fixed;bottom:18px;left:14px;z-index:3;color:#f1e4c4;background:#11182bd9;border:1px solid #9a845b;border-radius:12px;padding:9px 12px;font:12px Arial,sans-serif;line-height:1.8;box-shadow:0 6px 20px #0005}
+#controlPanel kbd{display:inline-block;min-width:21px;text-align:center;border:1px solid #c8b17a;border-radius:4px;padding:0 4px;margin-right:4px;color:#fff3d4}
+@media(max-width:620px){#questPanel{top:104px;max-width:245px}#compassPanel{width:58px;height:58px}#controlPanel{font-size:10px}#hud{right:80px}.profile-pill,.stats-pill{padding:7px 9px;gap:7px}.avatar-mark{width:34px;height:34px}}
 </style>
 </head>
 <body>
 <div id="intro">
   <div class="card">
-    <div style="color:#e8c879">EEN 3D-MAGISCH AVONTUUR</div>
+    <div style="color:#e8c879;letter-spacing:3px;font-size:12px">EEN CINEMATISCH 3D-MAGISCH AVONTUUR</div>
     <h1>De verborgen erfgename</h1>
     <p>Je bent veertien en begint aan een nieuw schooljaar op een geheimzinnige kostschool. Iedereen lijkt een gave te hebben… behalve jij. Tenminste, dat denkt iedereen.</p>
     <p class="small">Ontdek het kasteel, praat met Hermine en zoek uit waarom de IJskoningin Irina naar jou op zoek is.</p>
@@ -48,9 +65,12 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
   </div>
 </div>
 <div id="hud">
-  <div class="pill">🏰 De verborgen erfgename · Level <b id="level">1</b></div>
-  <div class="pill">✨ Krachten: <b id="powers">0 / 5</b> · 🎒 <b id="count">0</b></div>
+  <div class="profile-pill"><div class="avatar-mark">A</div><div><div class="profile-name">Alyss</div><div class="profile-level">LEVEL <b id="level">1</b></div></div></div>
+  <div class="stats-pill"><span>✨ Krachten: <b id="powers">0 / 5</b></span><span>🎒 <b id="count">0</b></span></div>
 </div>
+<div id="questPanel"><div class="quest-symbol">✦</div><div><div class="quest-eyebrow">HOOFDOPDRACHT</div><b>Ontdek het kasteel</b><small>Zoek Hermine en ontdek de grote hal.</small></div></div>
+<div id="compassPanel"><b>N</b><span>✥</span></div>
+<div id="controlPanel"><div><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</div><div><kbd>E</kbd> Praten · <kbd>I</kbd> Tas · <kbd>J</kbd> Dagboek</div></div>
 <div id="cross"></div><div id="mouseHelp">Klik in het spel om rond te kijken · Esc = muis vrijmaken</div>
 <button id="appearanceButton" type="button" class="choice-chip">👗 Personage / kleding</button>
 <button id="soundToggle" type="button" class="choice-chip">🔊 Geluid aan</button>
@@ -176,8 +196,8 @@ window.startAdventure = function () {
 
   var THREE = window.THREE;
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x8296aa);
-  scene.fog = new THREE.Fog(0x8296aa, 55, 155);
+  scene.background = new THREE.Color(0x151b34);
+  scene.fog = new THREE.Fog(0x22243d, 95, 235);
   var camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
   camera.position.set(0, 4, 33);
   camera.lookAt(0, 1.4, 25);
@@ -197,8 +217,8 @@ window.startAdventure = function () {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   document.body.appendChild(renderer.domElement);
-  scene.add(new THREE.HemisphereLight(0xc8d7e8, 0x343b32, 1.55));
-  var sun = new THREE.DirectionalLight(0xffe7c7, 2.35);
+  scene.add(new THREE.HemisphereLight(0x8296c7, 0x252435, 1.05));
+  var sun = new THREE.DirectionalLight(0xb9c9ff, 1.35);
   sun.position.set(-32, 48, 24);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -207,15 +227,33 @@ window.startAdventure = function () {
   sun.shadow.camera.top = 65;
   sun.shadow.camera.bottom = -65;
   scene.add(sun);
-  var ambientGlow = new THREE.PointLight(0xffc66e, 0.65, 38);
+  var ambientGlow = new THREE.PointLight(0xffa94f, 1.05, 48);
   ambientGlow.position.set(0, 7, 5);
   scene.add(ambientGlow);
+
+  // Moon, soft moonlight and a field of stars make the courtyard feel like the reference scene.
+  var moon = new THREE.Mesh(new THREE.SphereGeometry(7.5, 32, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffedc9 }));
+  moon.position.set(-62, 57, -132); scene.add(moon);
+  var moonLight = new THREE.PointLight(0x9db7ff, 1.55, 190);
+  moonLight.position.copy(moon.position); scene.add(moonLight);
+  var moonHalo = new THREE.Mesh(new THREE.SphereGeometry(10.2, 24, 18),
+    new THREE.MeshBasicMaterial({ color: 0x9aaee8, transparent: true, opacity: 0.075, side: THREE.BackSide }));
+  moonHalo.position.copy(moon.position); scene.add(moonHalo);
+  var starPositions = [];
+  for (var starIndex = 0; starIndex < 520; starIndex++) {
+    starPositions.push((Math.random() - 0.5) * 260, 22 + Math.random() * 92, -155 + Math.random() * 250);
+  }
+  var starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+  scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xffedce, size: 0.48, sizeAttenuation: true })));
 
   function material(color) {
     return new THREE.MeshStandardMaterial({ color: color, roughness: 0.85 });
   }
   var stone = material(0x778391), roof = material(0x29384e), grass = material(0x526b58);
   var path = material(0xb4a68d), wood = material(0x674832), dark = material(0x26374d);
+  path.roughness = 0.38; path.metalness = 0.12;
   // Shared warm metal material for gallery rails and castle decorations.
   var gold = material(0xc6ad72);
 
@@ -320,18 +358,51 @@ window.startAdventure = function () {
     addBox(wx, 4, -36.05, 2.4, 5, 0.2, roof);
   }
   function addTower(x, z, height) {
-    var towerBody = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.5, height, 8), stone);
+    var towerBody = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.55, height, 12), stone);
     towerBody.position.set(x, height / 2, z);
-    towerBody.castShadow = true;
-    scene.add(towerBody);
-    var towerRoof = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 8), roof);
-    towerRoof.position.set(x, height + 2.5, z);
-    towerRoof.castShadow = true;
-    scene.add(towerRoof);
+    towerBody.castShadow = true; towerBody.receiveShadow = true; scene.add(towerBody);
+    var lowerRing = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.48, 12), material(0x535e6c));
+    lowerRing.position.set(x, 1.0, z); scene.add(lowerRing);
+    var crownRing = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.15, 0.65, 12), gold);
+    crownRing.position.set(x, height - 0.35, z); scene.add(crownRing);
+    var towerRoof = new THREE.Mesh(new THREE.ConeGeometry(4.55, 9.5, 12), roof);
+    towerRoof.position.set(x, height + 4.65, z);
+    towerRoof.castShadow = true; scene.add(towerRoof);
+    var spire = new THREE.Mesh(new THREE.ConeGeometry(0.48, 4.3, 8), gold);
+    spire.position.set(x, height + 11.4, z); scene.add(spire);
+    // Warm slit windows are visible from the courtyard.
+    for (var wy = 4.4; wy < height - 3; wy += 5.3) {
+      var slit = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.65),
+        new THREE.MeshBasicMaterial({ color: 0xffbd69, side: THREE.DoubleSide }));
+      slit.position.set(x, wy, z - 3.03); scene.add(slit);
+      var slitFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.9, 0.14), dark);
+      slitFrame.position.set(x, wy, z - 3.12); scene.add(slitFrame);
+    }
   }
   addTower(-21, -39, 17);
   addTower(21, -39, 17);
-  addTower(0, -39, 20);
+  // Keep the great entrance open: the central spire sits above the doorway, not in it.
+  var gateDrum = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.8, 5.5, 10), stone);
+  gateDrum.position.set(0, 19.1, -39); scene.add(gateDrum);
+  var gateRoof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 8.5, 10), roof);
+  gateRoof.position.set(0, 26.0, -39); scene.add(gateRoof);
+  var gateFinial = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.6, 8), gold);
+  gateFinial.position.set(0, 32.0, -39); scene.add(gateFinial);
+
+  // A distant keep and tall corner towers create a layered castle skyline behind the hall.
+  addBox(0, 23, -116, 55, 46, 12, material(0x596575));
+  addBox(0, 46.5, -116, 59, 1.2, 14, dark);
+  var keepRoof = new THREE.Mesh(new THREE.ConeGeometry(18, 19, 8), roof);
+  keepRoof.position.set(0, 57, -116); scene.add(keepRoof);
+  [-25, -13, 13, 25].forEach(function (sx, index) {
+    var towerHeight = index % 2 ? 31 : 38;
+    var tallTower = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 3.1, towerHeight, 10), stone);
+    tallTower.position.set(sx, towerHeight / 2, -112); tallTower.castShadow = true; scene.add(tallTower);
+    var tallRoof = new THREE.Mesh(new THREE.ConeGeometry(4, 11, 10), roof);
+    tallRoof.position.set(sx, towerHeight + 5.5, -112); scene.add(tallRoof);
+    var tallSpire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 5, 8), gold);
+    tallSpire.position.set(sx, towerHeight + 13, -112); scene.add(tallSpire);
+  });
 
   // Castle architecture: stone courses, buttresses, carved window frames and warm windows.
   var stoneShades = [0x78838c, 0x828b91, 0x6d7983, 0x899096];
@@ -357,8 +428,8 @@ window.startAdventure = function () {
   function addWindow(x, y, width, height, z) {
     var frame = material(0x394554);
     var glass = new THREE.MeshStandardMaterial({
-      color: 0x91b9d1, emissive: 0x304f67, emissiveIntensity: 0.75,
-      roughness: 0.28, metalness: 0.15
+      color: 0xffc979, emissive: 0xa94e20, emissiveIntensity: 1.15,
+      roughness: 0.24, metalness: 0.12
     });
     addBox(x, y, z, width, height, 0.18, glass);
     addBox(x - width / 2 - 0.12, y, z - 0.08, 0.22, height + 0.35, 0.28, frame);
@@ -427,6 +498,29 @@ window.startAdventure = function () {
     lampLight.position.set(x, 3.5, z); scene.add(lampLight);
   }
   [-8, 8].forEach(function (x) { [-12, 0, 12, 24].forEach(function (z) { addLantern(x, z); }); });
+  function addFlowerBed(x, z, flowerColor) {
+    addBox(x, 0.16, z, 4.2, 0.32, 1.5, material(0x343c35));
+    for (var fi = 0; fi < 18; fi++) {
+      var fx = x - 1.8 + Math.random() * 3.6;
+      var fz = z - 0.55 + Math.random() * 1.1;
+      var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.42, 5), material(0x426443));
+      stem.position.set(fx, 0.48, fz); scene.add(stem);
+      var bloom = new THREE.Mesh(new THREE.SphereGeometry(0.14 + Math.random() * 0.08, 7, 6), material(flowerColor));
+      bloom.position.set(fx, 0.72 + Math.random() * 0.12, fz); scene.add(bloom);
+    }
+  }
+  addFlowerBed(-14, 13, 0x8e5c9e); addFlowerBed(14, 13, 0x9b567b);
+  addFlowerBed(-14, -14, 0xa17a9d); addFlowerBed(14, -14, 0x9d6288);
+  // Two tall house banners flank the main approach.
+  [-1, 1].forEach(function (side) {
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 8.5, 8), gold);
+    pole.position.set(side * 20, 6.1, -29); scene.add(pole);
+    var flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4.2),
+      new THREE.MeshStandardMaterial({ color: side < 0 ? 0x493a79 : 0x71354d, side: THREE.DoubleSide, roughness: 0.68 }));
+    flag.position.set(side * 20, 5.4, -29); scene.add(flag);
+    var flagPoint = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.9, 3), gold);
+    flagPoint.position.set(side * 20, 2.95, -29); scene.add(flagPoint);
+  });
   // Distant hills soften the horizon and make the school grounds feel larger.
   for (var hill = 0; hill < 11; hill++) {
     var hillMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), material(hill % 2 ? 0x647b83 : 0x70858a));
@@ -458,8 +552,32 @@ window.startAdventure = function () {
   fountainStem.position.set(0, 1.85, 18); scene.add(fountainStem);
   var fountainBowl = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.65, 0.28, 20), stone);
   fountainBowl.position.set(0, 2.95, 18); scene.add(fountainBowl);
-  var fountainSparkle = new THREE.PointLight(0x75c9e8, 0.8, 12);
+  var fountainSparkle = new THREE.PointLight(0x75c9e8, 1.0, 15);
   fountainSparkle.position.set(0, 2.2, 18); scene.add(fountainSparkle);
+  // A bronze griffin sculpture rises above the fountain bowl.
+  var bronze = material(0x9b7850); bronze.metalness = 0.62; bronze.roughness = 0.34;
+  var griffinBody = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 12), bronze);
+  griffinBody.scale.set(0.82, 0.72, 1.35); griffinBody.position.set(0, 3.75, 17.85); scene.add(griffinBody);
+  var griffinNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.8, 10), bronze);
+  griffinNeck.position.set(0, 4.3, 17.3); griffinNeck.rotation.x = -0.3; scene.add(griffinNeck);
+  var griffinHead = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), bronze);
+  griffinHead.position.set(0, 4.72, 17.12); scene.add(griffinHead);
+  var griffinBeak = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 6), gold);
+  griffinBeak.position.set(0, 4.64, 16.75); griffinBeak.rotation.x = -Math.PI / 2; scene.add(griffinBeak);
+  [-1, 1].forEach(function (wingSide) {
+    var wing = new THREE.Mesh(new THREE.SphereGeometry(0.82, 14, 10), bronze);
+    wing.scale.set(0.22, 1.15, 0.78);
+    wing.position.set(wingSide * 0.72, 4.05, 18.1);
+    wing.rotation.z = wingSide * -0.42; scene.add(wing);
+    for (var feather = 0; feather < 3; feather++) {
+      var featherMesh = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.8, 7), gold);
+      featherMesh.position.set(wingSide * (0.8 + feather * 0.16), 4.35 + feather * 0.17, 18.15 + feather * 0.18);
+      featherMesh.rotation.z = wingSide * -0.6; scene.add(featherMesh);
+    }
+  });
+  var fountainJet = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.11, 1.35, 10),
+    new THREE.MeshBasicMaterial({ color: 0x8cd8ed, transparent: true, opacity: 0.72 }));
+  fountainJet.position.set(0, 3.55, 18.8); scene.add(fountainJet);
 
   // Player model: head, eyes, hair, robe, sleeves, hands, trousers and boots.
   var player = new THREE.Group();
