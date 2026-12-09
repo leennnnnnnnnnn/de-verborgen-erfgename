@@ -605,7 +605,7 @@ window.startAdventure = function () {
     });
     group.position.set(x, 0, z);
     scene.add(group);
-    return { name: name, group: group, arms: npcArms, legs: npcLegs };
+    return { name: name, group: group, arms: npcArms, legs: npcLegs, following: false };
   }
   // Hair colours chosen to match the character descriptions.
   var hermine = makeNpc('Hermine', -5, -50, 0x6b426e, 0x563522);
@@ -715,7 +715,34 @@ window.startAdventure = function () {
       if (near === alma) friendText = 'Wat een prachtige school! Ik ben blij dat we samen op ontdekking kunnen gaan.';
       if (near === tanne) friendText = 'Ik hoorde iets over een verborgen lokaal. Zullen we eens rondkijken?';
       if (near === juliette) friendText = 'Hé! Ik wist niet dat we elkaar hier zouden tegenkomen. Deze school zit vol verrassingen.';
-      showTalk(near.name, friendText, [{ label: 'Tot straks!', action: closeTalk }]);
+      if (near.following) {
+        showTalk(near.name, friendText + ' Ik loop al met je mee!', [
+          { label: 'Wacht hier even.', action: function () {
+            near.following = false;
+            near.group.userData.following = false;
+            closeTalk();
+            hint.textContent = near.name + ' wacht hier op je.';
+          }},
+          { label: 'Kom, we gaan verder!', action: closeTalk }
+        ]);
+      } else {
+        showTalk(near.name, friendText + ' Zullen we samen naar je kamer gaan?', [
+          { label: 'Ja! Kom je mee naar mijn kamer?', action: function () {
+            near.following = true;
+            near.group.userData.following = true;
+            closeTalk();
+            hint.textContent = near.name + ' loopt met je mee! Beklim samen de trap.';
+            document.getElementById('journalText').textContent = 'Je hebt ' + near.name + ' gevraagd om mee te gaan naar je kamer. Ze volgt je door het kasteel.';
+          }},
+          { label: 'Zullen we samen de school verkennen?', action: function () {
+            near.following = true;
+            near.group.userData.following = true;
+            closeTalk();
+            hint.textContent = near.name + ' gaat met je mee op ontdekking.';
+          }},
+          { label: 'Misschien straks.', action: closeTalk }
+        ]);
+      }
       return;
     }
     var object = near;
@@ -840,16 +867,29 @@ window.startAdventure = function () {
       player.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed;
       player.position.x = Math.max(-48, Math.min(48, player.position.x));
       player.position.z = Math.max(-94, Math.min(45, player.position.z));
+      // Walkable staircase ramps on both sides of the Great Hall.
+      var stairX = Math.abs(Math.abs(player.position.x) - 14.2) < 3.1;
+      var stairZ = player.position.z >= -74.2 && player.position.z <= -52.5;
+      var floorY = 0;
+      if (stairX && stairZ) {
+        var stairIndex = Math.max(0, Math.min(11, Math.floor((player.position.z + 73.8) / 1.7)));
+        floorY = (stairIndex + 1) * 0.39;
+      } else if (Math.abs(player.position.x) > 11.3 && Math.abs(player.position.x) < 19.8 &&
+                 player.position.z > -86 && player.position.z < -40) {
+        floorY = 5.2;
+      }
       if (keys[' '] && onGround) {
         jumpVelocity = 0.22;
         onGround = false;
       }
       player.position.y += jumpVelocity;
       jumpVelocity -= 0.012;
-      if (player.position.y <= 0) {
-        player.position.y = 0;
+      if (player.position.y <= floorY) {
+        player.position.y = floorY;
         jumpVelocity = 0;
         onGround = true;
+      } else {
+        onGround = false;
       }
       player.rotation.y = yaw;
       var isMoving = !!(forward || sideways);
@@ -871,11 +911,25 @@ window.startAdventure = function () {
     var npcTime = performance.now() * 0.0025;
     [hermine, ine, quinn, alma, tanne, juliette].forEach(function (npc, index) {
       var step = npcTime + index * 0.85;
-      npc.arms[0].rotation.x = Math.sin(step) * 0.16;
-      npc.arms[1].rotation.x = -Math.sin(step) * 0.16;
-      npc.legs[0].rotation.x = -Math.sin(step) * 0.12;
-      npc.legs[1].rotation.x = Math.sin(step) * 0.12;
-      npc.group.position.y = Math.abs(Math.sin(step * 2)) * 0.025;
+      var walking = false;
+      if (npc.following && started && !talking && !wardrobeOpen) {
+        var dx = player.position.x - npc.group.position.x;
+        var dz = player.position.z - npc.group.position.z;
+        var distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance > 2.35) {
+          var pace = Math.min(0.105, (distance - 1.8) * 0.035);
+          npc.group.position.x += dx / distance * pace;
+          npc.group.position.z += dz / distance * pace;
+          npc.group.rotation.y = Math.atan2(-dx, -dz);
+          walking = true;
+        }
+      }
+      var swing = walking ? 0.48 : 0.025;
+      npc.arms[0].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * swing;
+      npc.arms[1].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * swing;
+      npc.legs[0].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
+      npc.legs[1].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
+      npc.group.position.y = walking ? 0 : Math.abs(Math.sin(step * 2)) * 0.012;
     });
     renderer.render(scene, camera);
   }
