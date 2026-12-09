@@ -76,7 +76,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
 </div>
 <div id="questPanel"><div class="quest-symbol">✦</div><div><div class="quest-eyebrow">HOOFDOPDRACHT</div><b>Ontdek het kasteel</b><small>Zoek Hermine en ontdek de grote hal.</small></div></div>
 <div id="compassPanel"><b>N</b><span>✥</span></div>
-<div id="controlPanel"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</div><div><kbd>Muis</kbd> Spreuk · <kbd>Q</kbd> Schild · <kbd>Ctrl</kbd> Ontwijken</div><div><kbd>1</kbd>–<kbd>4</kbd> Spreuken · <kbd>E</kbd> Praten</div></div>
+<div id="controlPanel"><div><kbd>W</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</div><div><kbd>Muis</kbd> Spreuk · <kbd>A</kbd> Schild · <kbd>Ctrl</kbd> Ontwijken</div><div><kbd>1</kbd>–<kbd>4</kbd> Spreuken · <kbd>E</kbd> Praten</div></div>
 <div id="cross"></div><div id="mouseHelp">Klik in het spel om rond te kijken · Esc = muis vrijmaken</div>
 <button id="appearanceButton" type="button" class="choice-chip">👗 Personage / kleding</button>
 <button id="soundToggle" type="button" class="choice-chip">🔊 Geluid aan</button>
@@ -1423,19 +1423,19 @@ window.startAdventure = function () {
   var keys = {};
   window.addEventListener('keydown', function (event) {
     var key = event.key.toLowerCase();
-    if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(key) >= 0 && started && !talking) event.preventDefault();
+    if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'q'].indexOf(key) >= 0 && started && !talking) event.preventDefault();
     keys[key] = true;
     if (!started) return;
     if (key === 'e') interact();
+    if (key === 'a' && !talking && !wardrobeOpen) {
+      castSpellVisual({group:player}, 0x79d9ff);
+      hint.textContent = '🛡️ Beschermschild actief!';
+      lastCombatAction = performance.now();
+    }
     if (duelActive && !talking) {
       if (key >= '1' && key <= '4') {
         selectedSpell = Number(key);
         hint.textContent = ['','🔥 Vuurspreuk geselecteerd','❄️ IJsspreuk geselecteerd','✨ Lichtspreuk geselecteerd','💫 Ontwapeningsspreuk geselecteerd'][selectedSpell];
-      }
-      if (key === 'q') {
-        castSpellVisual({group:player}, 0x79d9ff);
-        hint.textContent = '🛡️ Beschermschild actief!';
-        lastCombatAction = performance.now();
       }
       if (key === 'control' && performance.now() - lastCombatAction > 450) {
         player.position.x += Math.sin(yaw) * 2.2;
@@ -1521,7 +1521,7 @@ window.startAdventure = function () {
     if (near) {
       hint.innerHTML = 'Druk op <b>E</b> om te praten of onderzoeken.';
     } else {
-      hint.innerHTML = 'W A S D = lopen · muis = kijken · spatie = springen · Shift = sprinten · E = praten · I = tas · J = dagboek';
+      hint.innerHTML = 'W S D + Q = lopen · A = schild · muis = kijken · spatie = springen · Shift = sprinten · E = praten · I = tas · J = dagboek';
     }
   }
 
@@ -1529,7 +1529,7 @@ window.startAdventure = function () {
     requestAnimationFrame(animate);
     if (started && !talking && !wardrobeOpen) {
       var forward = (keys.w || keys.z ? 1 : 0) - (keys.s ? 1 : 0);
-      var sideways = (keys.d ? 1 : 0) - (keys.a || (keys.q && !duelActive) ? 1 : 0);
+      var sideways = (keys.d ? 1 : 0) - (keys.q || keys.arrowleft ? 1 : 0);
       var speed = keys.shift ? 0.19 : 0.095;
       player.position.x += (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed;
       player.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed;
