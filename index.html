@@ -954,6 +954,24 @@ window.startAdventure = function () {
     { npc: makeNpc('Liza', -9, -80, 0x4b6874, 0x8a6544), subject: 'Technologie', question: 'Welk onderdeel laat een eenvoudige lamp branden als de stroomkring gesloten is?', answers: ['Een gesloten stroomkring', 'Een losse draad', 'Een lege batterij'], correct: 0, success: 'Dat klopt! Liza laat je een klein lichtmechanisme activeren.' },
     { npc: makeNpc('Kristhna', 9, -80, 0x80604d, 0x30251f), subject: 'Welzijn', question: 'Je raakt de draad kwijt tijdens een moeilijke opdracht. Wat helpt het meest?', answers: ['Rustig ademhalen en opnieuw proberen', 'Alles opgeven', 'In paniek rondrennen'], correct: 0, success: 'Goed antwoord. Kristhna leert je een korte focus-oefening voor spannende momenten.' }
   ];
+  // Extra classmates give the school a lived-in feeling. They sit at real 3D desks.
+  var classmates = [
+    makeNpc('Noor', -29.5, -69.0, 0x6b547e, 0x33251f),
+    makeNpc('Mila', -26.5, -69.0, 0x7a5260, 0x9b6b42),
+    makeNpc('Finn', -23.5, -69.0, 0x456779, 0xb9a16f),
+    makeNpc('Yara', -29.5, -65.0, 0x52735f, 0x35251f),
+    makeNpc('Elias', -26.5, -65.0, 0x806444, 0x4a3325),
+    makeNpc('Mats', -23.5, -65.0, 0x4e5e82, 0x6e4b32)
+  ];
+  classmates.forEach(function (student, index) {
+    student.group.position.y = 5.475;
+    student.group.rotation.y = Math.PI / 2;
+    student.group.scale.set(0.88, 0.88, 0.88);
+    student.legs.forEach(function (leg) { leg.rotation.x = -0.9; });
+    student.arms.forEach(function (arm) { arm.rotation.x = -0.25; });
+    student.seated = true;
+    student.classIndex = index;
+  });
   // Two explorable upper-floor interiors: a furnished dormitory and a practical classroom.
   var upperFloor = 5.475;
   addBox(26.5, upperFloor - 0.18, -66.5, 13, 0.35, 16, material(0x795e4b));
@@ -994,6 +1012,27 @@ window.startAdventure = function () {
       addBox(deskX, upperFloor + 0.4, deskZ, 0.12, 0.8, 0.12, dark);
       addBox(deskX, upperFloor + 0.4, deskZ + 0.4, 0.12, 0.8, 0.12, dark);
     }
+  }
+  // Classroom details: individual chairs, a teacher's desk, books, a clock and warm ceiling lights.
+  for (var seatRow = 0; seatRow < 2; seatRow++) {
+    for (var seatCol = 0; seatCol < 3; seatCol++) {
+      var seatX = -29.5 + seatCol * 3.0, seatZ = -69.0 + seatRow * 4.0;
+      addBox(seatX, upperFloor + 0.38, seatZ + 1.05, 0.95, 0.16, 0.85, material(0x59483b));
+      addBox(seatX, upperFloor + 0.68, seatZ + 1.42, 0.85, 0.75, 0.12, wood);
+      addBox(seatX - 0.35, upperFloor + 0.18, seatZ + 1.05, 0.09, 0.42, 0.09, dark);
+      addBox(seatX + 0.35, upperFloor + 0.18, seatZ + 1.05, 0.09, 0.42, 0.09, dark);
+      var book = addBox(seatX - 0.28, upperFloor + 0.93, seatZ - 0.05, 0.42, 0.08, 0.32, material([0x8a4c55,0x405b78,0x6c7950][seatCol]));
+      book.rotation.y = 0.12 * seatRow;
+    }
+  }
+  addBox(-24.0, upperFloor + 0.95, -73.0, 3.4, 0.18, 1.5, wood);
+  addBox(-24.0, upperFloor + 1.75, -73.0, 3.2, 1.4, 0.12, material(0x314d4a));
+  var classroomClock = new THREE.Mesh(new THREE.CircleGeometry(0.48, 32), material(0xe4d7b6));
+  classroomClock.position.set(-24.0, upperFloor + 3.0, -74.18); classroomClock.rotation.x = 0; scene.add(classroomClock);
+  for (var lightX = -30; lightX <= -24; lightX += 6) {
+    var classLamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({color:0xffe0a1,emissive:0xffc66b,emissiveIntensity:0.85}));
+    classLamp.position.set(lightX, upperFloor + 3.72, -66.5); scene.add(classLamp);
+    var classGlow = new THREE.PointLight(0xffd18a, 0.55, 10); classGlow.position.copy(classLamp.position); scene.add(classGlow);
   }
   var props = [
     { name: 'Oud spreukenboek', x: 10, z: 13, type: 'book' },
@@ -1305,7 +1344,7 @@ window.startAdventure = function () {
   function findNearest() {
     near = null;
     var best = 3.6;
-    [hermine, ine, quinn, alma, tanne, juliette].concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc) {
+    [hermine, ine, quinn, alma, tanne, juliette].concat(classmates).concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc) {
       var distance = player.position.distanceTo(npc.group.position);
       if (distance < best) {
         best = distance;
@@ -1388,10 +1427,10 @@ window.startAdventure = function () {
     }
     // Give the other students a gentle stepping-in-place animation too.
     var npcTime = performance.now() * 0.0025;
-    [hermine, ine, quinn, alma, tanne, juliette].concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc, index) {
+    [hermine, ine, quinn, alma, tanne, juliette].concat(classmates).concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc, index) {
       var step = npcTime + index * 0.85;
       var walking = false;
-      if (npc.following && started && !talking && !wardrobeOpen) {
+      if (!npc.seated && npc.following && started && !talking && !wardrobeOpen) {
         var dx = player.position.x - npc.group.position.x;
         var dz = player.position.z - npc.group.position.z;
         var distance = Math.sqrt(dx * dx + dz * dz);
