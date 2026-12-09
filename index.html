@@ -191,6 +191,7 @@ window.startAdventure = function () {
   });
   var started = false, locked = false, talking = false, near = null;
   var level = 1, powers = 0, items = [], met = false, bookFound = false, crystalFound = false;
+  var irinaHealth = 3, playerFocus = 3, irinaDefeated = false, activeSpells = [];
   var jumpVelocity = 0, onGround = true, yaw = 0, pitch = 0;
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem('hidden-heir-save') || 'null'); } catch (e) { saved = null; }
@@ -939,6 +940,35 @@ window.startAdventure = function () {
     return { name: name, group: group, arms: npcArms, legs: npcLegs, following: false };
   }
   // Hair colours chosen to match the character descriptions.
+  // Four tall outer towers and connecting stone wings make the school grounds feel like a much larger castle.
+  function addCastleTower(x, z, height, tint) {
+    var towerMat = material(tint);
+    var shaft = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.8, height, 20), towerMat);
+    shaft.position.set(x, height / 2, z); shaft.castShadow = true; shaft.receiveShadow = true; scene.add(shaft);
+    var lowerBand = new THREE.Mesh(new THREE.CylinderGeometry(4.35, 4.9, 0.55, 20), material(0x596573));
+    lowerBand.position.set(x, 1.1, z); scene.add(lowerBand);
+    var roofCap = new THREE.Mesh(new THREE.ConeGeometry(5.2, 8.5, 20), material(0x293449));
+    roofCap.position.set(x, height + 4.0, z); roofCap.castShadow = true; scene.add(roofCap);
+    for (var winY = 4; winY < height - 1; winY += 5) {
+      var win = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.0), new THREE.MeshStandardMaterial({color:0x9bc6df,emissive:0x315a75,emissiveIntensity:0.65,side:THREE.DoubleSide}));
+      win.position.set(x, winY, z - 4.03); scene.add(win);
+      var winGlow = new THREE.PointLight(0x83b8e3, 0.28, 8); winGlow.position.set(x, winY, z - 3.2); scene.add(winGlow);
+    }
+    for (var merlon = 0; merlon < 8; merlon++) {
+      var angle = merlon * Math.PI / 4;
+      var block = addBox(x + Math.cos(angle) * 4.0, height + 0.55, z + Math.sin(angle) * 4.0, 0.85, 1.1, 0.85, towerMat);
+      block.rotation.y = angle;
+    }
+  }
+  addCastleTower(-38, -48, 19, 0x78838d);
+  addCastleTower(38, -48, 19, 0x78838d);
+  addCastleTower(-38, -82, 23, 0x697887);
+  addCastleTower(38, -82, 23, 0x697887);
+  addBox(-31.5, 7.0, -48, 8.5, 14, 7, stone);
+  addBox(31.5, 7.0, -48, 8.5, 14, 7, stone);
+  addBox(-31.5, 6.0, -82, 8.5, 12, 7, stone);
+  addBox(31.5, 6.0, -82, 8.5, 12, 7, stone);
+
   var hermine = makeNpc('Hermine', -5, -50, 0x6b426e, 0x563522);
   var ine = makeNpc('Ine', 7, -4, 0x527d75, 0xb18a62);
   var quinn = makeNpc('Quinn', -10, -9, 0x765d9d, 0xe5ce84);
@@ -972,6 +1002,12 @@ window.startAdventure = function () {
     student.seated = true;
     student.classIndex = index;
   });
+  // The Ice Queen waits in the far end of the Great Hall for the first magical duel.
+  var irina = makeNpc('Irina', 0, -83.2, 0x263e65, 0xc5d7e8, 0xe4cdbd);
+  var irinaCrown = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.65, 5), material(0xc8e8f4));
+  irinaCrown.position.set(0, 2.86, 0.02); irina.group.add(irinaCrown);
+  var irinaCape = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.5, 8), material(0x8db8d4));
+  irinaCape.position.set(0, 1.25, 0.32); irinaCape.rotation.x = Math.PI; irina.group.add(irinaCape);
   // Two explorable upper-floor interiors: a furnished dormitory and a practical classroom.
   var upperFloor = 5.475;
   addBox(26.5, upperFloor - 0.18, -66.5, 13, 0.35, 16, material(0x795e4b));
@@ -1054,6 +1090,42 @@ window.startAdventure = function () {
   // De volledige buitenplaats en de binnenruimtes blijven zichtbare 3D-onderdelen.
   // Geen foto-achtergrond en geen omschakeling die de 3D-wereld verbergt.
 
+  function castSpellVisual(target, color) {
+    var orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), new THREE.MeshStandardMaterial({color:color,emissive:color,emissiveIntensity:1.6,roughness:0.2}));
+    orb.position.set(player.position.x, player.position.y + 1.7, player.position.z);
+    scene.add(orb);
+    var destination = target.group.position.clone(); destination.y += 1.45;
+    var direction = destination.sub(orb.position).normalize();
+    activeSpells.push({mesh:orb,velocity:direction.multiplyScalar(0.85),life:0});
+  }
+  function duelMenu() {
+    showTalk('Irina · IJskoningin', 'Jouw focus: ' + playerFocus + ' · Irina: ' + irinaHealth + '\nKies je volgende beweging.', [
+      {label:'🔥 Vuurspreuk',action:function(){ duelTurn('attack'); }},
+      {label:'🛡️ Beschermschild',action:function(){ duelTurn('shield'); }},
+      {label:'✨ Ontwijk en hergroepeer',action:function(){ duelTurn('dodge'); }}
+    ]);
+  }
+  function duelTurn(move) {
+    if (move === 'attack') {
+      castSpellVisual(irina, 0xff9b43);
+      irinaHealth = Math.max(0, irinaHealth - 1);
+      playerFocus = Math.max(0, playerFocus - 1);
+    } else if (move === 'shield') {
+      castSpellVisual({group:player}, 0x79d9ff);
+    } else {
+      castSpellVisual({group:player}, 0x9f9bff);
+      playerFocus = Math.min(3, playerFocus + 1);
+    }
+    if (irinaHealth <= 0) {
+      irinaDefeated = true; powers = Math.min(5, powers + 1); updatePowers(); updateLevel(level + 1);
+      addItem('IJskristal van Irina'); playBell();
+      showTalk('Irina', 'Je spreuk breekt mijn ijsschild… Dit is nog niet voorbij!', [{label:'De duelronde afronden',action:function(){closeTalk();hint.textContent='Je hebt Irina verslagen in een magisch oefenduel. Nieuwe kracht ontgrendeld!';document.getElementById('journalText').textContent='Je won je eerste magische duel tegen Irina en vond een IJskristal.';}}]);
+    } else if (playerFocus <= 0) {
+      showTalk('Irina', 'Je focus is even op. Het duel is voorbij, maar je kunt opnieuw oefenen.', [{label:'Opnieuw proberen',action:function(){irinaHealth=3;playerFocus=3;duelMenu();}},{label:'Later verder',action:closeTalk}]);
+    } else {
+      showTalk('Irina', move === 'shield' ? 'Je schild houdt mijn ijsmagie tegen. Je hebt even tijd om je te herpakken.' : 'Een lichtflits vult de hal. Het duel gaat verder!', [{label:'Verder vechten',action:duelMenu},{label:'Even stoppen',action:closeTalk}]);
+    }
+  }
   function closeTalk() {
     talking = false;
     document.getElementById('talk').style.display = 'none';
@@ -1093,6 +1165,14 @@ window.startAdventure = function () {
   function interact() {
     if (!near) {
       hint.textContent = 'Er is niets dichtbij. Verken de binnenplaats.';
+      return;
+    }
+    if (near === irina) {
+      if (irinaDefeated) {
+        showTalk('Irina', 'Je hebt deze oefenronde al gewonnen. De echte strijd om de school is nog niet beslist.', [{label:'Verder verkennen',action:closeTalk}]);
+      } else {
+        showTalk('Irina · IJskoningin', 'Dus jij bent degene over wie Hermine fluistert. Laat me zien wat je tijdens de lessen hebt geleerd. Een magisch oefenduel begint!', [{label:'Ik ben er klaar voor',action:function(){irinaHealth=3;playerFocus=3;duelMenu();}},{label:'Nog niet',action:closeTalk}]);
+      }
       return;
     }
     var teacherEntry = teachers.find(function (entry) { return near === entry.npc; });
@@ -1166,6 +1246,10 @@ window.startAdventure = function () {
           { label: 'Ik ga zoeken.', action: closeTalk }
         ]);
       }
+      return;
+    }
+    if (classmates.indexOf(near) >= 0) {
+      showTalk(near.name, 'Hoi! Dit is onze klas. We hebben straks les in verdediging. Ik hoop dat jij naast ons komt zitten!', [{label:'Leuk, tot straks!',action:closeTalk},{label:'Wat leren jullie?',action:function(){showTalk(near.name,'We oefenen spreuken, schilden en hoe je je krachten onder controle houdt. Hermine geeft de volgende les.',[{label:'Bedankt!',action:closeTalk}]);}}]);
       return;
     }
     if (near === ine || near === quinn || near === alma || near === tanne || near === juliette) {
@@ -1344,7 +1428,7 @@ window.startAdventure = function () {
   function findNearest() {
     near = null;
     var best = 3.6;
-    [hermine, ine, quinn, alma, tanne, juliette].concat(classmates).concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc) {
+    [hermine, ine, quinn, alma, tanne, juliette, irina].concat(classmates).concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc) {
       var distance = player.position.distanceTo(npc.group.position);
       if (distance < best) {
         best = distance;
@@ -1427,7 +1511,7 @@ window.startAdventure = function () {
     }
     // Give the other students a gentle stepping-in-place animation too.
     var npcTime = performance.now() * 0.0025;
-    [hermine, ine, quinn, alma, tanne, juliette].concat(classmates).concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc, index) {
+    [hermine, ine, quinn, alma, tanne, juliette, irina].concat(classmates).concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc, index) {
       var step = npcTime + index * 0.85;
       var walking = false;
       if (!npc.seated && npc.following && started && !talking && !wardrobeOpen) {
@@ -1453,12 +1537,21 @@ window.startAdventure = function () {
         npcFloorY = 5.475;
       }
       npc.group.position.y = npcFloorY;
-      var swing = walking ? 0.48 : 0.025;
-      npc.arms[0].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * swing;
-      npc.arms[1].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * swing;
-      npc.legs[0].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
-      npc.legs[1].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
-      npc.group.position.y = npcFloorY + (walking ? 0 : Math.abs(Math.sin(step * 2)) * 0.012);
+      if (!npc.seated) {
+        var swing = walking ? 0.48 : 0.025;
+        npc.arms[0].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * swing;
+        npc.arms[1].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * swing;
+        npc.legs[0].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
+        npc.legs[1].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
+        npc.group.position.y = npcFloorY + (walking ? 0 : Math.abs(Math.sin(step * 2)) * 0.012);
+      } else {
+        npc.group.position.y = 5.475;
+      }
+    });
+    activeSpells = activeSpells.filter(function (spell) {
+      spell.mesh.position.add(spell.velocity); spell.life++;
+      if (spell.life > 70) { scene.remove(spell.mesh); spell.mesh.geometry.dispose(); spell.mesh.material.dispose(); return false; }
+      return true;
     });
     renderer.render(scene, camera);
   }
