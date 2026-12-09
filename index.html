@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#101827;color:#fff;font-family:Georgia,serif}
 canvas{display:block}
-#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101bd9,#07101bf2);z-index:10}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101b66,#07101be8),url('./castle-courtyard.jpg') center/cover no-repeat;z-index:10}
 .card,.panel{background:#101a2bee;border:1px solid #d7b86d;border-radius:18px;padding:24px;box-shadow:0 12px 40px #0008}
 .card{max-width:680px;margin:18px;text-align:center}
 h1,h2{color:#e8c879}
@@ -185,7 +185,7 @@ window.startAdventure = function () {
     if (!window.THREE) {
       hint.textContent = 'De 3D-engine is niet geladen. Controleer je internetverbinding en ververs de pagina.';
     } else {
-      hint.textContent = 'Welkom! Verken de binnenplaats. Zoek Hermine en druk op E om met haar te praten.';
+      hint.textContent = 'Welkom op het kasteelplein! Bekijk de prachtige binnenplaats en wandel naar de grote ingang.';
     }
   });
 
@@ -196,8 +196,11 @@ window.startAdventure = function () {
 
   var THREE = window.THREE;
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x151b34);
+  var originalSceneBackground = new THREE.Color(0x151b34);
+  scene.background = originalSceneBackground;
   scene.fog = new THREE.Fog(0x22243d, 95, 235);
+  var courtyardTexture = new THREE.TextureLoader().load('./castle-courtyard.jpg');
+  courtyardTexture.colorSpace = THREE.SRGBColorSpace;
   var camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
   camera.position.set(0, 4, 33);
   camera.lookAt(0, 1.4, 25);
@@ -881,6 +884,18 @@ window.startAdventure = function () {
   scene.add(gem);
   addBox(4, 0.25, -28, 1, 0.08, 0.8, material(0xe9dfc5));
 
+  // The courtyard artwork is the actual outdoor game backdrop. The player and
+  // students remain live 3D models above it; crossing the main gate restores
+  // the fully modelled 3D castle interior.
+  var artActors = [player, hermine.group, ine.group, quinn.group, alma.group, tanne.group, juliette.group]
+    .concat(teachers.map(function (entry) { return entry.npc.group; }));
+  var exteriorWorldObjects = scene.children.filter(function (object) {
+    return !object.isLight && artActors.indexOf(object) === -1;
+  });
+  var photoCourtyardMode = true;
+  exteriorWorldObjects.forEach(function (object) { object.visible = false; });
+  scene.background = courtyardTexture;
+
   function closeTalk() {
     talking = false;
     document.getElementById('talk').style.display = 'none';
@@ -1202,6 +1217,15 @@ window.startAdventure = function () {
       player.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed;
       player.position.x = Math.max(-48, Math.min(48, player.position.x));
       player.position.z = Math.max(-94, Math.min(45, player.position.z));
+      var shouldShowCourtyardArtwork = player.position.z > -34.5;
+      if (shouldShowCourtyardArtwork !== photoCourtyardMode) {
+        photoCourtyardMode = shouldShowCourtyardArtwork;
+        exteriorWorldObjects.forEach(function (object) { object.visible = !photoCourtyardMode; });
+        scene.background = photoCourtyardMode ? courtyardTexture : originalSceneBackground;
+        hint.textContent = photoCourtyardMode
+          ? 'Je bent terug op de binnenplaats. Ga naar de grote ingang om het kasteel binnen te gaan.'
+          : 'Je bent binnen! Verken de grote hal, zoek de lokalen en praat met je vrienden.';
+      }
       // Walkable staircase ramps on both sides of the Great Hall.
       var stairX = Math.abs(Math.abs(player.position.x) - 14.2) < 3.0;
       var stairZ = player.position.z >= -73.8 && player.position.z <= -53.4;
