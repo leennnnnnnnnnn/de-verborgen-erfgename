@@ -784,8 +784,6 @@ window.startAdventure = function () {
     document.querySelectorAll('[data-hair-style]').forEach(function (button) { button.classList.toggle('selected', button.dataset.hairStyle === (appearance.hairStyle || 'long')); });
     document.querySelectorAll('[data-skin]').forEach(function (button) { button.classList.toggle('selected', Number(button.dataset.skin) === (appearance.skin || 0xd9b08f)); });
     document.querySelectorAll('[data-eyes]').forEach(function (button) { button.classList.toggle('selected', Number(button.dataset.eyes) === (appearance.eyes || 0x4b3022)); });
-    hairBack.visible = (appearance.hairStyle || 'long') !== 'bob';
-    hairSideL.visible = hairSideR.visible = (appearance.hairStyle || 'long') !== 'bob';
     hood.visible = appearance.style === 'traveller';
     furCollar.visible = appearance.style === 'winter';
     shoulderCape.visible = appearance.style !== 'school';
@@ -942,7 +940,7 @@ window.startAdventure = function () {
   }
   // Hair colours chosen to match the character descriptions.
   var hermine = makeNpc('Hermine', -5, -50, 0x6b426e, 0x563522);
-  var ine = makeNpc('Ine', 7, -4, 0x527d75, 0x9a7848);
+  var ine = makeNpc('Ine', 7, -4, 0x527d75, 0xb18a62);
   var quinn = makeNpc('Quinn', -10, -9, 0x765d9d, 0xe5ce84);
   var tanne = makeNpc('Tanne', 6, -63, 0x45664f, 0x38231e);
   var alma = makeNpc('Alma', -6, -58, 0x4e6a83, 0x4a2d22);
