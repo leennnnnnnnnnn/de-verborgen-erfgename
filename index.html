@@ -858,8 +858,6 @@ window.startAdventure = function () {
       rightArm.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.58 : 0.025);
       leftLeg.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.52 : 0);
       rightLeg.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.52 : 0);
-      player.position.y += isMoving ? Math.abs(Math.sin(runningCycle * 2)) * 0.025 : 0;
-      player.position.y = Math.max(0, player.position.y);
       var followDistance = 7.2;
       camera.position.set(
         player.position.x + Math.sin(yaw) * followDistance,
