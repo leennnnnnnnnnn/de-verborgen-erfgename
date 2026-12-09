@@ -76,7 +76,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
 </div>
 <div id="questPanel"><div class="quest-symbol">✦</div><div><div class="quest-eyebrow">HOOFDOPDRACHT</div><b>Ontdek het kasteel</b><small>Zoek Hermine en ontdek de grote hal.</small></div></div>
 <div id="compassPanel"><b>N</b><span>✥</span></div>
-<div id="controlPanel"><div><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</div><div><kbd>E</kbd> Praten · <kbd>I</kbd> Tas · <kbd>J</kbd> Dagboek</div></div>
+<div id="controlPanel"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bewegen</div><div><kbd>Muis</kbd> Spreuk · <kbd>Q</kbd> Schild · <kbd>Ctrl</kbd> Ontwijken</div><div><kbd>1</kbd>–<kbd>4</kbd> Spreuken · <kbd>E</kbd> Praten</div></div>
 <div id="cross"></div><div id="mouseHelp">Klik in het spel om rond te kijken · Esc = muis vrijmaken</div>
 <button id="appearanceButton" type="button" class="choice-chip">👗 Personage / kleding</button>
 <button id="soundToggle" type="button" class="choice-chip">🔊 Geluid aan</button>
@@ -191,7 +191,7 @@ window.startAdventure = function () {
   });
   var started = false, locked = false, talking = false, near = null;
   var level = 1, powers = 0, items = [], met = false, bookFound = false, crystalFound = false;
-  var irinaHealth = 3, playerFocus = 3, irinaDefeated = false, activeSpells = [];
+  var irinaHealth = 3, playerFocus = 3, irinaDefeated = false, activeSpells = [], duelActive = false, selectedSpell = 1, lastCombatAction = 0;
   var jumpVelocity = 0, onGround = true, yaw = 0, pitch = 0;
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem('hidden-heir-save') || 'null'); } catch (e) { saved = null; }
@@ -1161,7 +1161,7 @@ window.startAdventure = function () {
       addItem('IJskristal van Irina'); playBell();
       showTalk('Irina', 'Je spreuk breekt mijn ijsschild… Dit is nog niet voorbij!', [{label:'De duelronde afronden',action:function(){closeTalk();hint.textContent='Je hebt Irina verslagen in een magisch oefenduel. Nieuwe kracht ontgrendeld!';document.getElementById('journalText').textContent='Je won je eerste magische duel tegen Irina en vond een IJskristal.';}}]);
     } else if (playerFocus <= 0) {
-      showTalk('Irina', 'Je focus is even op. Het duel is voorbij, maar je kunt opnieuw oefenen.', [{label:'Opnieuw proberen',action:function(){irinaHealth=3;playerFocus=3;duelMenu();}},{label:'Later verder',action:closeTalk}]);
+      showTalk('Irina', 'Je focus is even op. Het duel is voorbij, maar je kunt opnieuw oefenen.', [{label:'Opnieuw proberen',action:function(){irinaHealth=3;playerFocus=3;duelActive=true;closeTalk();hint.textContent='Oefenduel gestart! Klik met de linkermuisknop om te spreuken. Q = schild · Ctrl = ontwijken · 1–4 = spreuk kiezen.';}},{label:'Later verder',action:closeTalk}]);
     } else {
       showTalk('Irina', move === 'shield' ? 'Je schild houdt mijn ijsmagie tegen. Je hebt even tijd om je te herpakken.' : 'Een lichtflits vult de hal. Het duel gaat verder!', [{label:'Verder vechten',action:duelMenu},{label:'Even stoppen',action:closeTalk}]);
     }
@@ -1427,6 +1427,24 @@ window.startAdventure = function () {
     keys[key] = true;
     if (!started) return;
     if (key === 'e') interact();
+    if (duelActive && !talking) {
+      if (key >= '1' && key <= '4') {
+        selectedSpell = Number(key);
+        hint.textContent = ['','🔥 Vuurspreuk geselecteerd','❄️ IJsspreuk geselecteerd','✨ Lichtspreuk geselecteerd','💫 Ontwapeningsspreuk geselecteerd'][selectedSpell];
+      }
+      if (key === 'q') {
+        castSpellVisual({group:player}, 0x79d9ff);
+        hint.textContent = '🛡️ Beschermschild actief!';
+        lastCombatAction = performance.now();
+      }
+      if (key === 'control' && performance.now() - lastCombatAction > 450) {
+        player.position.x += Math.sin(yaw) * 2.2;
+        player.position.z += Math.cos(yaw) * 2.2;
+        castSpellVisual({group:player}, 0x9f9bff);
+        hint.textContent = '✨ Je ontwijkt Irina’s spreuk!';
+        lastCombatAction = performance.now();
+      }
+    }
     if (key === 'i') {
       var bag = document.getElementById('bag');
       bag.style.display = bag.style.display === 'block' ? 'none' : 'block';
@@ -1439,6 +1457,24 @@ window.startAdventure = function () {
   });
   window.addEventListener('keyup', function (event) {
     keys[event.key.toLowerCase()] = false;
+  });
+  renderer.domElement.addEventListener('mousedown', function (event) {
+    if (event.button !== 0 || !duelActive || talking || !started) return;
+    if (performance.now() - lastCombatAction < 420) return;
+    lastCombatAction = performance.now();
+    var colors = {1:0xff9b43,2:0x68cfff,3:0xffe98a,4:0xc39bff};
+    castSpellVisual(irina, colors[selectedSpell] || colors[1]);
+    irinaHealth = Math.max(0, irinaHealth - 1);
+    playerFocus = Math.max(0, playerFocus - 1);
+    hint.textContent = '✨ Spreuk afgevuurd! Irina: ' + irinaHealth + ' · Focus: ' + playerFocus;
+    if (irinaHealth <= 0) {
+      duelActive = false; irinaDefeated = true; powers = Math.min(5, powers + 1);
+      updatePowers(); updateLevel(level + 1); addItem('IJskristal van Irina'); playBell();
+      showTalk('Irina', 'Je spreuken hebben mijn ijsschild gebroken… Dit is nog niet voorbij!', [{label:'Duel afronden',action:function(){closeTalk();hint.textContent='Je won het magische oefenduel!';document.getElementById('journalText').textContent='Je won je eerste magische duel tegen Irina.';}}]);
+    } else if (playerFocus <= 0) {
+      duelActive = false;
+      showTalk('Hermine', 'Goed geprobeerd. Neem even rust en probeer het duel later opnieuw.', [{label:'Oké',action:closeTalk}]);
+    }
   });
   renderer.domElement.addEventListener('click', function () {
     if (started && !talking && !wardrobeOpen && document.pointerLockElement !== renderer.domElement) {
