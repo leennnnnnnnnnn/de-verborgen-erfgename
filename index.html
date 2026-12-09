@@ -25,6 +25,12 @@ button:hover{background:#f4d995}
 input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a;color:white;width:min(70%,420px)}
 .small{color:#d5d9e2;font-size:13px;line-height:1.5}
 #choices{display:flex;gap:8px;flex-wrap:wrap}
+#wardrobe{display:none;position:fixed;z-index:20;left:16px;top:50%;transform:translateY(-50%);width:min(360px,92vw);max-height:88vh;overflow:auto}
+.wardrobe-row{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 14px}
+.choice-chip{background:#263650;color:#fff;border:1px solid #71829a;padding:9px 11px;font-size:13px}
+.choice-chip.selected{outline:2px solid #f1d38b;background:#405879}
+#appearanceButton{display:none;position:fixed;top:72px;left:14px;z-index:4}
+.wardrobe-note{font-size:12px;color:#d5d9e2;line-height:1.45}
 </style>
 </head>
 <body>
@@ -34,6 +40,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
     <h1>De verborgen erfgename</h1>
     <p>Je bent veertien en begint aan een nieuw schooljaar op een geheimzinnige kostschool. Iedereen lijkt een gave te hebben… behalve jij. Tenminste, dat denkt iedereen.</p>
     <p class="small">Ontdek het kasteel, praat met Hermine en zoek uit waarom de IJskoningin Irina naar jou op zoek is.</p>
+    <button id="openWardrobeIntro" type="button" class="choice-chip">👗 Kies eerst je kleding</button>
     <button id="start" type="button" onclick="window.startAdventure()">START AVONTUUR ✨</button>
     <p class="small">Z = vooruit · S = achteruit · Q = links · D = rechts · muis = kijken · spatie = springen · Shift = sprinten · E = praten/onderzoeken · I = inventaris · J = dagboek</p>
   </div>
@@ -43,6 +50,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
   <div class="pill">✨ Krachten: <b id="powers">0 / 5</b> · 🎒 <b id="count">0</b></div>
 </div>
 <div id="cross"></div>
+<button id="appearanceButton" type="button" class="choice-chip">👗 Personage / kleding</button>
 <div id="hint">Klik op START AVONTUUR om te beginnen.</div>
 <div id="talk" class="panel">
   <h2 id="who">Hermine</h2><p id="words"></p>
@@ -52,6 +60,34 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
 </div>
 <div id="bag" class="panel"><h2>🎒 Inventaris</h2><div id="things">Je tas is nog leeg.</div><p class="small">Druk op I om te sluiten.</p></div>
 <div id="journal" class="panel"><h2>📖 Dagboek</h2><div id="journalText">Level 1 — Aankomst. Zoek Hermine op de binnenplaats.</div><p class="small">Druk op J om te sluiten.</p></div>
+<div id="wardrobe" class="panel">
+  <h2>👗 Jouw kleedkamer</h2>
+  <p>Bekijk jezelf van voren en kies je eigen schoolstijl.</p>
+  <h3>Mantel / gewaad</h3>
+  <div class="wardrobe-row">
+    <button type="button" class="choice-chip" data-robe="0x263957">Nachtblauw</button>
+    <button type="button" class="choice-chip" data-robe="0x572c45">Bordeaux</button>
+    <button type="button" class="choice-chip" data-robe="0x28513f">Bosgroen</button>
+    <button type="button" class="choice-chip" data-robe="0x34343e">Antraciet</button>
+    <button type="button" class="choice-chip" data-robe="0x684a2e">Warm bruin</button>
+  </div>
+  <h3>Haar</h3>
+  <div class="wardrobe-row">
+    <button type="button" class="choice-chip" data-hair="0x4a2d22">Bruin</button>
+    <button type="button" class="choice-chip" data-hair="0x8a5a32">Kastanjebruin</button>
+    <button type="button" class="choice-chip" data-hair="0xbca36a">Goudblond</button>
+    <button type="button" class="choice-chip" data-hair="0x17191e">Zwart</button>
+    <button type="button" class="choice-chip" data-hair="0x9a5147">Koperrood</button>
+  </div>
+  <h3>Outfitstijl</h3>
+  <div class="wardrobe-row">
+    <button type="button" class="choice-chip" data-style="school">Schooluniform</button>
+    <button type="button" class="choice-chip" data-style="traveller">Reismantel</button>
+    <button type="button" class="choice-chip" data-style="winter">Wintermantel</button>
+  </div>
+  <p class="wardrobe-note">Je keuzes worden automatisch op dit toestel bewaard.</p>
+  <button type="button" id="closeWardrobe">Klaar!</button>
+</div>
 <script>
 window.startAdventure = function () {
   document.getElementById('intro').style.display = 'none';
@@ -150,8 +186,90 @@ window.startAdventure = function () {
   addBox(0, -0.55, 0, 110, 1, 100, grass);
   addBox(0, -0.02, 7, 9, 0.12, 78, path);
   addBox(0, -0.02, -20, 42, 0.12, 7, path);
-  addBox(0, 7, -39, 48, 14, 5, stone);
+  // Two castle wings leave a real doorway open in the centre.
+  addBox(-14, 7, -39, 20, 14, 5, stone);
+  addBox(14, 7, -39, 20, 14, 5, stone);
+  addBox(0, 12, -39, 8, 4, 5, stone);
   addBox(0, 15, -39, 52, 2, 7, dark);
+
+  // The Great Hall extends behind the entrance and is fully walkable.
+  addBox(0, -0.02, -62, 46, 0.24, 50, material(0x706f72));
+  addBox(-23, 8, -62, 1, 16, 50, material(0x5d6875));
+  addBox(23, 8, -62, 1, 16, 50, material(0x5d6875));
+  addBox(0, 8, -87, 46, 16, 1, material(0x566271));
+  addBox(0, 16.3, -62, 46, 0.7, 50, material(0x29354a));
+  var hallTiles = [material(0xaaa9a1), material(0x777e89), material(0x9c9b95)];
+  for (var hallX = -10; hallX <= 10; hallX++) {
+    for (var hallZ = -11; hallZ <= 11; hallZ++) {
+      addBox(hallX * 2.05, 0.13, -40 - hallZ * 2.05, 1.98, 0.08, 1.98,
+        hallTiles[(Math.abs(hallX) + Math.abs(hallZ)) % hallTiles.length]);
+    }
+  }
+  // High stone columns with carved capitals.
+  for (var hallSide of [-1, 1]) {
+    for (var columnZ of [-47, -58, -69, -80]) {
+      var columnX = hallSide * 17;
+      var column = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.72, 12.2, 16), material(0x9b9ba0));
+      column.position.set(columnX, 6.25, columnZ); column.castShadow = true; scene.add(column);
+      var base = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.5, 16), material(0x555f6c));
+      base.position.set(columnX, 0.5, columnZ); scene.add(base);
+      var capital = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.64, 0.58, 16), material(0xc0ad83));
+      capital.position.set(columnX, 12.65, columnZ); scene.add(capital);
+    }
+  }
+  // Upper galleries, rails and broad side staircases.
+  addBox(-15.5, 5.2, -63, 8, 0.55, 45, material(0x735b45));
+  addBox(15.5, 5.2, -63, 8, 0.55, 45, material(0x735b45));
+  addBox(-11.5, 6, -63, 0.28, 1.5, 45, gold);
+  addBox(11.5, 6, -63, 0.28, 1.5, 45, gold);
+  for (var railZ = -83; railZ <= -43; railZ += 3) {
+    addBox(-11.5, 6.15, railZ, 0.3, 1.55, 0.3, material(0xc6b58f));
+    addBox(11.5, 6.15, railZ, 0.3, 1.55, 0.3, material(0xc6b58f));
+  }
+  for (var stairStep = 0; stairStep < 12; stairStep++) {
+    var stairY = 0.42 + stairStep * 0.39;
+    var stairZ = -73 + stairStep * 1.7;
+    addBox(-14.2, stairY, stairZ, 5.2, 0.42, 1.8, material(0x85858a));
+    addBox(14.2, stairY, stairZ, 5.2, 0.42, 1.8, material(0x85858a));
+  }
+  // Tall stained-glass windows on both side walls.
+  for (var stainedZ of [-48, -60, -72, -82]) {
+    [-22.35, 22.35].forEach(function (windowX) {
+      var glass = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 6.5),
+        new THREE.MeshStandardMaterial({ color: 0x6d98b2, emissive: 0x24465f, emissiveIntensity: 0.85, side: THREE.DoubleSide }));
+      glass.rotation.y = Math.PI / 2; glass.position.set(windowX, 9.2, stainedZ); scene.add(glass);
+      addBox(windowX, 9.2, stainedZ, 0.28, 6.8, 0.28, material(0x374555));
+    });
+  }
+  // Floating-candle chandelier above the aisle.
+  var chain = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5.5, 8), material(0x4b4338));
+  chain.position.set(0, 13.2, -63); scene.add(chain);
+  var chandelier = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.18, 12, 48), gold);
+  chandelier.position.set(0, 10.2, -63); chandelier.rotation.x = Math.PI / 2; scene.add(chandelier);
+  for (var candleIndex = 0; candleIndex < 12; candleIndex++) {
+    var candleAngle = candleIndex / 12 * Math.PI * 2;
+    var candleX = Math.cos(candleAngle) * 4.4;
+    var candleZ = -63 + Math.sin(candleAngle) * 4.4;
+    addBox(candleX, 10.72, candleZ, 0.18, 0.9, 0.18, material(0xf0dfb8));
+    var flame = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc15c }));
+    flame.position.set(candleX, 11.25, candleZ); scene.add(flame);
+  }
+  var chandelierLight = new THREE.PointLight(0xffcf83, 2.2, 34);
+  chandelierLight.position.set(0, 9.7, -63); scene.add(chandelierLight);
+  // Raised platform and house banners at the far end of the hall.
+  [-1, 1].forEach(function (bannerSide) {
+    var banner = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 6),
+      new THREE.MeshStandardMaterial({ color: bannerSide < 0 ? 0x485c83 : 0x6d3e50, side: THREE.DoubleSide }));
+    banner.position.set(bannerSide * 20.8, 11, -81.8); scene.add(banner);
+  });
+  addBox(0, 0.55, -82, 13, 1.1, 4, material(0x574638));
+  addBox(0, 1.2, -82, 11, 0.25, 3.2, gold);
+  // Stone arch around the entrance.
+  [-5.15, 5.15].forEach(function (archX) {
+    addBox(archX, 4.5, -36.1, 0.8, 9, 0.8, material(0x9b9a91));
+    addBox(archX, 9.1, -36.1, 1.2, 0.5, 1.1, gold);
+  });
+  addBox(0, 9.35, -36.1, 10.8, 0.55, 1.0, material(0x9b9a91));
   for (var wx = -20; wx <= 20; wx += 10) {
     addBox(wx, 4, -36.3, 3.4, 8, 0.35, dark);
     addBox(wx, 4, -36.05, 2.4, 5, 0.2, roof);
@@ -175,18 +293,21 @@ window.startAdventure = function () {
   for (var row = 0; row < 9; row++) {
     for (var col = 0; col < 18; col++) {
       var bx = -23 + col * 2.7 + (row % 2) * 1.25;
-      if (bx > 24) continue;
+      var blockY = 0.9 + row * 1.45;
+      if (bx > 24 || (Math.abs(bx) < 5.4 && blockY < 9.8)) continue;
       var blockMat = material(stoneShades[(row * 7 + col * 3) % stoneShades.length]);
-      var block = addBox(bx, 0.9 + row * 1.45, -36.36, 2.55, 1.28, 0.18, blockMat);
+      var block = addBox(bx, blockY, -36.36, 2.55, 1.28, 0.18, blockMat);
       block.castShadow = false;
     }
   }
   for (var buttressX = -23; buttressX <= 23; buttressX += 5.75) {
+    if (Math.abs(buttressX) < 8) continue;
     addBox(buttressX, 7, -36.05, 0.75, 14.2, 0.9, dark);
     addBox(buttressX, 14.2, -35.95, 1.35, 0.5, 1.25, stone);
   }
   addBox(0, 13.2, -35.7, 49, 0.65, 1.1, stone);
-  addBox(0, 1.1, -35.7, 49, 0.55, 1.1, dark);
+  addBox(-14, 1.1, -35.7, 20, 0.55, 1.1, dark);
+  addBox(14, 1.1, -35.7, 20, 0.55, 1.1, dark);
 
   function addWindow(x, y, width, height, z) {
     var frame = material(0x394554);
@@ -206,7 +327,7 @@ window.startAdventure = function () {
     arch.rotation.z = Math.PI;
     scene.add(arch);
   }
-  [-16, -10, -4, 4, 10, 16].forEach(function (x) {
+  [-16, -10, 10, 16].forEach(function (x) {
     addWindow(x, 8.3, 1.15, 3.6, -36.65);
     addWindow(x, 12.2, 0.78, 1.65, -36.65);
   });
@@ -295,81 +416,191 @@ window.startAdventure = function () {
   var fountainSparkle = new THREE.PointLight(0x75c9e8, 0.8, 12);
   fountainSparkle.position.set(0, 2.2, 18); scene.add(fountainSparkle);
 
-  // Third-person avatar: school robes, hair, boots and animated arms.
+  // Player model: head, eyes, hair, robe, sleeves, hands, trousers and boots.
   var player = new THREE.Group();
-  var robeMat = material(0x202c46);
-  var robeLight = material(0x344765);
-  var skinMat = material(0xd9b08f);
-  var hairMat = material(0x3b2924);
-  var bootMat = material(0x171b22);
-  var robe = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.72, 1.55, 14), robeMat);
-  robe.position.y = 1.13; player.add(robe);
-  var robeFront = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.35, 0.07), gold);
-  robeFront.position.set(0, 1.18, -0.43); player.add(robeFront);
-  var collar = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.42, 4), robeLight);
-  collar.position.set(0, 1.83, 0); collar.rotation.y = Math.PI / 4; player.add(collar);
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), skinMat);
-  head.position.y = 2.16; player.add(head);
-  var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.57), hairMat);
-  hairCap.position.set(0, 2.27, 0.02); player.add(hairCap);
-  var hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.48, 4, 8), hairMat);
-  hairBack.position.set(0, 1.92, 0.28); player.add(hairBack);
-  var eyesMat = new THREE.MeshStandardMaterial({ color: 0x29221e, roughness: 0.5 });
+  var robeMat = material(0x263957), robeLight = material(0x415779);
+  var trimMat = material(0xd7b45f), skinMat = material(0xd9b08f);
+  var hairMat = material(0x4a2d22), bootMat = material(0x171b22);
+  var trousersMat = material(0x202838), beltMat = material(0x503b2a);
+  var trousers = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.85, 14), trousersMat);
+  trousers.position.y = 0.72; player.add(trousers);
+  var robe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 1.65, 20), robeMat);
+  robe.position.y = 1.18; player.add(robe);
+  var robePanelL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.42, 0.08), robeLight);
+  robePanelL.position.set(-0.2, 1.17, -0.45); player.add(robePanelL);
+  var robePanelR = robePanelL.clone(); robePanelR.position.x = 0.2; player.add(robePanelR);
+  var trim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.45, 0.09), trimMat);
+  trim.position.set(0, 1.18, -0.5); player.add(trim);
+  var belt = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.055, 8, 24), beltMat);
+  belt.rotation.x = Math.PI / 2; belt.position.y = 0.66; player.add(belt);
+  var buckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.09), trimMat);
+  buckle.position.set(0, 0.67, -0.54); player.add(buckle);
+
+  var shoulderCape = new THREE.Mesh(new THREE.SphereGeometry(0.58, 18, 12), robeLight);
+  shoulderCape.scale.set(1.2, 0.36, 0.8); shoulderCape.position.y = 1.88; player.add(shoulderCape);
+  var hood = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.75), robeMat);
+  hood.scale.set(1.05, 1.12, 0.9); hood.position.set(0, 2.34, 0.18); hood.visible = false; player.add(hood);
+  var scarf = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.16), trimMat);
+  scarf.position.set(0, 1.68, -0.47); player.add(scarf);
+  var furCollar = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.13, 8, 20), material(0xd6d0c4));
+  furCollar.rotation.x = Math.PI / 2; furCollar.position.y = 1.92; furCollar.visible = false; player.add(furCollar);
+
+  var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.28, 12), skinMat);
+  neck.position.y = 2.02; player.add(neck);
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 20), skinMat);
+  head.position.y = 2.28; player.add(head);
+  var nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), skinMat);
+  nose.scale.set(0.72, 0.85, 1.1); nose.position.set(0, 2.23, -0.35); player.add(nose);
+  var eyesMat = material(0x29221e), browMat = material(0x4a3328);
   [-0.13, 0.13].forEach(function (eyeX) {
-    var eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyesMat);
-    eye.position.set(eyeX, 2.2, -0.33); player.add(eye);
+    var eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), eyesMat);
+    eye.position.set(eyeX, 2.32, -0.326); player.add(eye);
+    var brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.025), browMat);
+    brow.position.set(eyeX, 2.4, -0.32); player.add(brow);
   });
-  var leftArm = new THREE.Group();
-  var rightArm = new THREE.Group();
+  var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.39, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+  hairCap.position.set(0, 2.41, 0.015); player.add(hairCap);
+  var hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.55, 5, 10), hairMat);
+  hairBack.position.set(0, 2.02, 0.28); player.add(hairBack);
+  var hairSideL = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.35, 4, 8), hairMat);
+  hairSideL.position.set(-0.3, 2.18, -0.03); player.add(hairSideL);
+  var hairSideR = hairSideL.clone(); hairSideR.position.x = 0.3; player.add(hairSideR);
+
+  var leftArm = new THREE.Group(), rightArm = new THREE.Group();
   [-1, 1].forEach(function (side, index) {
     var armGroup = index === 0 ? leftArm : rightArm;
-    armGroup.position.set(side * 0.48, 1.66, 0);
-    var sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.82, 10), robeLight);
-    sleeve.position.y = -0.38; sleeve.rotation.z = side * -0.12; armGroup.add(sleeve);
-    var hand = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), skinMat);
-    hand.position.y = -0.82; armGroup.add(hand);
+    armGroup.position.set(side * 0.48, 1.76, 0);
+    var shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), robeLight);
+    shoulder.position.y = -0.06; armGroup.add(shoulder);
+    var sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.82, 12), robeLight);
+    sleeve.position.y = -0.42; armGroup.add(sleeve);
+    var cuff = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 14), trimMat);
+    cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.78; armGroup.add(cuff);
+    var hand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skinMat);
+    hand.position.y = -0.88; armGroup.add(hand);
     player.add(armGroup);
   });
   var leftLeg = new THREE.Group(), rightLeg = new THREE.Group();
   [-1, 1].forEach(function (side, index) {
     var legGroup = index === 0 ? leftLeg : rightLeg;
-    legGroup.position.set(side * 0.25, 0.55, 0);
-    var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.68, 10), dark);
-    leg.position.y = -0.28; legGroup.add(leg);
+    legGroup.position.set(side * 0.25, 0.58, 0);
+    var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.7, 12), trousersMat);
+    leg.position.y = -0.26; legGroup.add(leg);
     var boot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.48), bootMat);
     boot.position.set(0, -0.62, -0.08); legGroup.add(boot);
+    var sole = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.5), material(0x090d14));
+    sole.position.set(0, -0.73, -0.08); legGroup.add(sole);
     player.add(legGroup);
   });
+
+  var appearance = { robe: 0x263957, hair: 0x4a2d22, style: 'school' };
+  try {
+    var savedAppearance = JSON.parse(localStorage.getItem('hidden-heir-appearance') || 'null');
+    if (savedAppearance) appearance = savedAppearance;
+  } catch (e) {}
+  function applyAppearance() {
+    robeMat.color.setHex(appearance.robe);
+    robeLight.color.setHex(appearance.robe === 0x263957 ? 0x415779 : appearance.robe);
+    hairMat.color.setHex(appearance.hair);
+    hood.visible = appearance.style === 'traveller';
+    furCollar.visible = appearance.style === 'winter';
+    shoulderCape.visible = appearance.style !== 'school';
+    scarf.visible = appearance.style !== 'traveller';
+    trim.visible = appearance.style === 'school';
+    belt.visible = appearance.style !== 'school';
+    try { localStorage.setItem('hidden-heir-appearance', JSON.stringify(appearance)); } catch (e) {}
+    document.querySelectorAll('[data-robe]').forEach(function (button) {
+      button.classList.toggle('selected', Number(button.dataset.robe) === appearance.robe);
+    });
+    document.querySelectorAll('[data-hair]').forEach(function (button) {
+      button.classList.toggle('selected', Number(button.dataset.hair) === appearance.hair);
+    });
+    document.querySelectorAll('[data-style]').forEach(function (button) {
+      button.classList.toggle('selected', button.dataset.style === appearance.style);
+    });
+  }
+  var wardrobeOpen = false;
+  function showWardrobe() {
+    if (document.pointerLockElement) document.exitPointerLock();
+    wardrobeOpen = true;
+    document.getElementById('wardrobe').style.display = 'block';
+    camera.position.set(player.position.x, player.position.y + 2.7, player.position.z - 6.2);
+    camera.lookAt(player.position.x, player.position.y + 1.35, player.position.z);
+    applyAppearance();
+  }
+  function hideWardrobe() {
+    wardrobeOpen = false;
+    document.getElementById('wardrobe').style.display = 'none';
+  }
+  document.getElementById('openWardrobeIntro').addEventListener('click', showWardrobe);
+  document.getElementById('appearanceButton').addEventListener('click', showWardrobe);
+  document.getElementById('closeWardrobe').addEventListener('click', hideWardrobe);
+  document.querySelectorAll('[data-robe]').forEach(function (button) {
+    button.addEventListener('click', function () { appearance.robe = Number(button.dataset.robe); applyAppearance(); });
+  });
+  document.querySelectorAll('[data-hair]').forEach(function (button) {
+    button.addEventListener('click', function () { appearance.hair = Number(button.dataset.hair); applyAppearance(); });
+  });
+  document.querySelectorAll('[data-style]').forEach(function (button) {
+    button.addEventListener('click', function () { appearance.style = button.dataset.style; applyAppearance(); });
+  });
+  applyAppearance();
   player.position.set(0, 0, 25);
   scene.add(player);
 
-  function makeNpc(name, x, z, color) {
+  function makeNpc(name, x, z, robeColor, hairColor, skinColor) {
     var group = new THREE.Group();
-    var robe = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.67, 1.55, 12), material(color));
-    robe.position.y = 1.05;
-    group.add(robe);
-    var collar = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.32, 4), material(0x3d4658));
-    collar.position.y = 1.82; group.add(collar);
-    var npcHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), material(0xe0b899));
-    npcHead.position.y = 2.15;
-    group.add(npcHead);
-    var npcHair = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 10), material(0x3b2924));
-    npcHair.scale.set(1, 0.72, 1); npcHair.position.set(0, 2.28, 0.04); group.add(npcHair);
-    [-0.38, 0.38].forEach(function (armX) {
-      var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.82, 9), material(color));
-      arm.position.set(armX, 1.25, 0); arm.rotation.z = armX * -0.35; group.add(arm);
+    var skin = material(skinColor || 0xe0b899);
+    var robe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.68, 1.62, 16), material(robeColor));
+    robe.position.y = 1.13; group.add(robe);
+    var front = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.35, 0.07), material(0xd2b46d));
+    front.position.set(0, 1.17, -0.43); group.add(front);
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.25, 12), skin);
+    neck.position.y = 2.02; group.add(neck);
+    var npcHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), skin);
+    npcHead.position.y = 2.25; group.add(npcHead);
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), skin);
+    nose.position.set(0, 2.2, -0.34); group.add(nose);
+    [-0.12, 0.12].forEach(function (eyeX) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), material(0x27221f));
+      eye.position.set(eyeX, 2.3, -0.32); group.add(eye);
+    });
+    var hair = material(hairColor);
+    var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hair);
+    hairCap.position.set(0, 2.39, 0.01); group.add(hairCap);
+    var hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.42, 4, 8), hair);
+    hairBack.position.set(0, 2.06, 0.26); group.add(hairBack);
+    [-1, 1].forEach(function (side) {
+      var arm = new THREE.Group();
+      arm.position.set(side * 0.47, 1.72, 0);
+      var sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.82, 10), material(robeColor));
+      sleeve.position.y = -0.38; arm.add(sleeve);
+      var hand = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), skin);
+      hand.position.y = -0.82; arm.add(hand);
+      group.add(arm);
+    });
+    [-1, 1].forEach(function (side) {
+      var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.7, 10), material(0x252b37));
+      leg.position.set(side * 0.23, 0.3, 0); group.add(leg);
+      var boot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.42), material(0x171b22));
+      boot.position.set(side * 0.23, -0.08, -0.06); group.add(boot);
     });
     group.position.set(x, 0, z);
     scene.add(group);
     return { name: name, group: group };
   }
-  var hermine = makeNpc('Hermine', -5, 1, 0x6b426e);
-  var ine = makeNpc('Ine', 7, -4, 0x527d75);
-  var quinn = makeNpc('Quinn', -10, -9, 0x765d9d);
+  // Hair colours chosen to match the character descriptions.
+  var hermine = makeNpc('Hermine', -5, -50, 0x6b426e, 0x563522);
+  var ine = makeNpc('Ine', 7, -4, 0x527d75, 0x9a7848);
+  var quinn = makeNpc('Quinn', -10, -9, 0x765d9d, 0xe5ce84);
+  var tanne = makeNpc('Tanne', 6, -63, 0x45664f, 0x38231e);
+  var alma = makeNpc('Alma', -6, -58, 0x4e6a83, 0x4a2d22);
+  var juliette = makeNpc('Juliette', 5, -76, 0x7b394e, 0x8b6739);
   var props = [
     { name: 'Oud spreukenboek', x: 10, z: 13, type: 'book' },
     { name: 'Blauwe kristalsteen', x: -13, z: -14, type: 'crystal' },
-    { name: 'Schoolbrief', x: 4, z: -28, type: 'letter' }
+    { name: 'Schoolbrief', x: 4, z: -28, type: 'letter' },
+    { name: 'De grote kasteeldeur', x: 0, z: -34.5, type: 'door' }
   ];
   addBox(10, 0.5, 13, 1.2, 0.2, 0.9, wood);
   var gem = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshStandardMaterial({ color: 0x8feaff, metalness: 0.2, roughness: 0.25 }));
@@ -459,15 +690,27 @@ window.startAdventure = function () {
       }
       return;
     }
-    if (near === ine || near === quinn) {
-      var friendText = near === ine
-        ? 'Hé! Ik zit al even op deze school. De kamers worden gekozen op basis van je persoonlijkheid. Benieuwd waar jij terechtkomt!'
-        : 'Er zijn oude gangen waar leerlingen niet mogen komen. Misschien vinden we daar ooit iets geheimzinnigs.';
+    if (near === ine || near === quinn || near === alma || near === tanne || near === juliette) {
+      var friendText = 'Hé! Fijn dat je er bent. Zullen we samen de school verkennen? Ik heb gehoord dat er geheime gangen zijn.';
+      if (near === ine) friendText = 'Hé! Ik zit al even op deze school. De kamers worden gekozen op basis van je persoonlijkheid. Benieuwd waar jij terechtkomt!';
+      if (near === quinn) friendText = 'Ik heb gehoord dat er vreemde dingen gebeuren in de oude gangen. Misschien ontdekken we ooit wat daarachter zit.';
+      if (near === alma) friendText = 'Wat een prachtige school! Ik ben blij dat we samen op ontdekking kunnen gaan.';
+      if (near === tanne) friendText = 'Ik hoorde iets over een verborgen lokaal. Zullen we eens rondkijken?';
+      if (near === juliette) friendText = 'Hé! Ik wist niet dat we elkaar hier zouden tegenkomen. Deze school zit vol verrassingen.';
       showTalk(near.name, friendText, [{ label: 'Tot straks!', action: closeTalk }]);
       return;
     }
     var object = near;
-    if (object.type === 'book' && !bookFound) {
+    if (object.type === 'door') {
+      showTalk('De grote kasteeldeur', 'De zware deuren staan open. Achter de poort zie je de grote hal, hoge zuilen en zwevende kaarsen.', [
+        { label: 'Naar binnen gaan', action: function () {
+          closeTalk();
+          hint.textContent = 'Je bent in de grote hal. Verken de zuilen, trappen en galerijen!';
+          document.getElementById('journalText').textContent = 'Je bent de grote hal binnengelopen. Zoek uit waar je eerste les plaatsvindt.';
+        }},
+        { label: 'Nog even buiten blijven', action: closeTalk }
+      ]);
+    } else if (object.type === 'book' && !bookFound) {
       bookFound = true;
       powers += 1;
       addItem('Oud spreukenboek');
@@ -548,7 +791,7 @@ window.startAdventure = function () {
   function findNearest() {
     near = null;
     var best = 3.6;
-    [hermine, ine, quinn].forEach(function (npc) {
+    [hermine, ine, quinn, alma, tanne, juliette].forEach(function (npc) {
       var distance = player.position.distanceTo(npc.group.position);
       if (distance < best) {
         best = distance;
@@ -571,14 +814,14 @@ window.startAdventure = function () {
 
   function animate() {
     requestAnimationFrame(animate);
-    if (started && !talking) {
+    if (started && !talking && !wardrobeOpen) {
       var forward = (keys.z ? 1 : 0) - (keys.s ? 1 : 0);
       var sideways = (keys.d ? 1 : 0) - (keys.q ? 1 : 0);
       var speed = keys.shift ? 0.24 : 0.12;
       player.position.x += (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed;
       player.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed;
       player.position.x = Math.max(-48, Math.min(48, player.position.x));
-      player.position.z = Math.max(-45, Math.min(45, player.position.z));
+      player.position.z = Math.max(-94, Math.min(45, player.position.z));
       if (keys[' '] && onGround) {
         jumpVelocity = 0.22;
         onGround = false;
