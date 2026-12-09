@@ -613,7 +613,8 @@ window.startAdventure = function () {
       Quinn: { eye: 0x6b8c9a, brow: 0xb18a54, hair: 'fringe', freckles: false },
       Tanne: { eye: 0x514035, brow: 0x39271f, hair: 'curly', freckles: true },
       Alma: { eye: 0x6a795c, brow: 0x4a3023, hair: 'ponytail', freckles: false },
-      Juliette: { eye: 0x64818b, brow: 0x70472e, hair: 'waves', freckles: false }
+      Juliette: { eye: 0x64818b, brow: 0x70472e, hair: 'waves', freckles: false },
+      Kevin: { eye: 0x536d78, brow: 0x30251f, hair: 'short', freckles: false }
     }[name] || { eye: 0x463a32, brow: 0x493326, hair: 'long', freckles: false };
     [-0.125, 0.125].forEach(function (eyeX) {
       var eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), material(0xf1e9dc));
@@ -634,8 +635,14 @@ window.startAdventure = function () {
     var hair = material(hairColor);
     var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hair);
     hairCap.position.set(0, 2.39, 0.01); group.add(hairCap);
-    var hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(faceStyle.hair === 'curly' ? 0.19 : 0.14, 0.42, 4, 8), hair);
-    hairBack.position.set(0, 2.06, 0.26); group.add(hairBack);
+    var hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(faceStyle.hair === 'curly' ? 0.19 : 0.14, faceStyle.hair === 'short' ? 0.12 : 0.42, 4, 8), hair);
+    hairBack.position.set(0, faceStyle.hair === 'short' ? 2.19 : 2.06, 0.26); group.add(hairBack);
+    if (name === 'Kevin') {
+      var kevinShoulders = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 10), material(robeColor));
+      kevinShoulders.scale.set(1.28, 0.42, 0.82);
+      kevinShoulders.position.set(0, 1.72, 0.015);
+      group.add(kevinShoulders);
+    }
     if (faceStyle.hair === 'braid' || faceStyle.hair === 'ponytail') {
       var tiedHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.68, 5, 9), hair);
       tiedHair.position.set(faceStyle.hair === 'braid' ? 0.27 : 0.02, 1.94, 0.34);
