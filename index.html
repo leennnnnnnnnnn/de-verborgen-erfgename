@@ -1,64 +1,445 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>De verborgen erfgename</title>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>De verborgen erfgename</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101827;color:#fff;font-family:Georgia,serif}canvas{display:block}
-#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101bd9,#07101bf2);z-index:5}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101827;color:#fff;font-family:Georgia,serif}
+canvas{display:block}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101bd9,#07101bf2);z-index:10}
 .card,.panel{background:#101a2bee;border:1px solid #d7b86d;border-radius:18px;padding:24px;box-shadow:0 12px 40px #0008}
-.card{max-width:620px;margin:18px;text-align:center}h1,h2{color:#e8c879}h1{font-size:clamp(30px,5vw,50px)}
+.card{max-width:680px;margin:18px;text-align:center}
+h1,h2{color:#e8c879}
+h1{font-size:clamp(30px,5vw,50px)}
 button{border:0;border-radius:9px;padding:12px 18px;background:#e8c879;color:#172033;font-weight:bold;cursor:pointer;font-size:15px}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}.pill{background:#101a2bee;border:1px solid #d7b86d;border-radius:12px;padding:9px 12px}
-#hint{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#101a2bee;padding:10px 14px;border:1px solid #d7b86d;border-radius:10px;text-align:center;max-width:94%;font-size:14px}
-#talk{display:none;position:fixed;bottom:65px;left:50%;transform:translateX(-50%);width:min(680px,94vw);z-index:3}
-#bag{display:none;position:fixed;right:14px;top:68px;width:min(300px,90vw);z-index:3}
-#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid white;border-radius:50%;pointer-events:none}
-input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a;color:white;width:70%}
+button:hover{background:#f4d995}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;gap:8px;z-index:2}
+.pill{background:#101a2bee;border:1px solid #d7b86d;border-radius:12px;padding:9px 12px}
+#hint{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#101a2bee;padding:10px 14px;border:1px solid #d7b86d;border-radius:10px;text-align:center;max-width:94%;font-size:14px;z-index:2}
+#talk{display:none;position:fixed;bottom:65px;left:50%;transform:translateX(-50%);width:min(680px,94vw);z-index:5}
+#bag,#journal{display:none;position:fixed;right:14px;top:68px;width:min(320px,90vw);z-index:5}
+#journal{left:14px;right:auto}
+#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid white;border-radius:50%;pointer-events:none;z-index:2}
+input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a;color:white;width:min(70%,420px)}
 .small{color:#d5d9e2;font-size:13px;line-height:1.5}
-</style></head><body>
-<div id="intro"><div class="card"><div style="color:#e8c879">EEN 3D-MAGISCH AVONTUUR</div><h1>De verborgen erfgename</h1>
-<p>Je bent veertien en begint aan een nieuw schooljaar op een geheimzinnige kostschool. Iedereen lijkt een gave te hebben… behalve jij. Tenminste, dat denkt iedereen.</p>
-<p class="small">Ontdek het kasteel, praat met Hermine en zoek uit waarom de IJskoningin Irina naar jou op zoek is.</p>
-<button id="start">START AVONTUUR ✨</button>
-<p class="small">Z = vooruit · S = achteruit · Q = links · D = rechts · muis = kijken · spatie = springen · Shift = sprinten · E = praten/onderzoeken · I = inventaris · Esc = muis los</p></div></div>
-<div id="hud"><div class="pill">🏰 De verborgen erfgename · Level <b id="level">1</b></div><div class="pill">✨ Krachten: <b id="powers">0 / 5</b> · 🎒 <b id="count">0</b></div></div>
-<div id="cross"></div><div id="hint">Klik op START AVONTUUR om te beginnen.</div>
-<div id="talk" class="panel"><h2 id="who">Hermine</h2><p id="words"></p><div id="choices"></div><p><input id="custom" placeholder="Typ zelf wat je wilt zeggen…"> <button id="say">Zeg</button></p></div>
+#choices{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="card">
+    <div style="color:#e8c879">EEN 3D-MAGISCH AVONTUUR</div>
+    <h1>De verborgen erfgename</h1>
+    <p>Je bent veertien en begint aan een nieuw schooljaar op een geheimzinnige kostschool. Iedereen lijkt een gave te hebben… behalve jij. Tenminste, dat denkt iedereen.</p>
+    <p class="small">Ontdek het kasteel, praat met Hermine en zoek uit waarom de IJskoningin Irina naar jou op zoek is.</p>
+    <button id="start" type="button" onclick="window.startAdventure()">START AVONTUUR ✨</button>
+    <p class="small">Z = vooruit · S = achteruit · Q = links · D = rechts · muis = kijken · spatie = springen · Shift = sprinten · E = praten/onderzoeken · I = inventaris · J = dagboek</p>
+  </div>
+</div>
+<div id="hud">
+  <div class="pill">🏰 De verborgen erfgename · Level <b id="level">1</b></div>
+  <div class="pill">✨ Krachten: <b id="powers">0 / 5</b> · 🎒 <b id="count">0</b></div>
+</div>
+<div id="cross"></div>
+<div id="hint">Klik op START AVONTUUR om te beginnen.</div>
+<div id="talk" class="panel">
+  <h2 id="who">Hermine</h2><p id="words"></p>
+  <div id="choices"></div>
+  <p><input id="custom" placeholder="Typ zelf wat je wilt zeggen…"> <button id="say" type="button">Zeg</button></p>
+  <p class="small">Druk op Esc om de muis los te maken.</p>
+</div>
 <div id="bag" class="panel"><h2>🎒 Inventaris</h2><div id="things">Je tas is nog leeg.</div><p class="small">Druk op I om te sluiten.</p></div>
+<div id="journal" class="panel"><h2>📖 Dagboek</h2><div id="journalText">Level 1 — Aankomst. Zoek Hermine op de binnenplaats.</div><p class="small">Druk op J om te sluiten.</p></div>
+<script>
+window.startAdventure = function () {
+  document.getElementById('intro').style.display = 'none';
+  window.dispatchEvent(new Event('game-start'));
+};
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
 <script>
-(()=>{const hint=document.getElementById('hint');let started=false,locked=false,talking=false,near=null,level=1,powers=0,items=[],met=false,book=false,crystal=false,jump=0,ground=true,yaw=0,pitch=0;
-const start=document.getElementById('start');start.onclick=()=>{if(!window.THREE){hint.textContent='De 3D-engine laadt niet. Controleer je internetverbinding en ververs de pagina.';return}document.getElementById('intro').style.display='none';started=true;hint.textContent='Zoek Hermine op de binnenplaats en druk op E om te praten.'};
-if(!window.THREE){hint.textContent='De 3D-engine wordt geladen. Je hebt internet nodig.';return}
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db6c9);scene.fog=new THREE.Fog(0x9db6c9,35,110);
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,180);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdcecff,0x35402f,2));let sun=new THREE.DirectionalLight(0xffe6bc,2);sun.position.set(-20,35,18);sun.castShadow=true;scene.add(sun);
-const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
-function box(x,y,z,a,b,c,m){let o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-const stone=material(0x778391),roof=material(0x29384e),grass=material(0x526b58),path=material(0xb4a68d),wood=material(0x674832),gold=material(0xd7b45f),dark=material(0x26374d);
-box(0,-.55,0,110,1,100,grass);box(0,-.02,7,9,.12,78,path);box(0,-.02,-20,42,.12,7,path);
-box(0,7,-39,48,14,5,stone);box(0,15,-39,52,2,7,dark);
-for(let x=-20;x<=20;x+=10){box(x,4,-36.3,3.4,8,.35,dark);box(x,4,-36.05,2.4,5,.2,roof)}
-function tower(x,z,h){let c=new THREE.Mesh(new THREE.CylinderGeometry(3,3.5,h,8),stone);c.position.set(x,h/2,z);scene.add(c);let r=new THREE.Mesh(new THREE.ConeGeometry(4,5,8),roof);r.position.set(x,h+2.5,z);scene.add(r)}
-for(let x of [-21,21])tower(x,-39,17);tower(0,-39,20);
-for(let i=0;i<30;i++){let x=Math.sin(i*9.3)*43,z=Math.cos(i*4.7)*37;if(Math.abs(x)<8&&z>-30)continue;let t=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,3,7),wood);t.position.set(x,1.5,z);scene.add(t);let crown=new THREE.Mesh(new THREE.SphereGeometry(2.4,8,7),material(0x3c6049));crown.position.set(x,4,z);scene.add(crown)}
-let fountain=new THREE.Mesh(new THREE.CylinderGeometry(4,4.5,.7,24),dark);fountain.position.set(0,.35,18);scene.add(fountain);
-const player=new THREE.Group();let body=new THREE.Mesh(new THREE.CapsuleGeometry(.5,.9,4,8),material(0x263b58));body.position.y=1;player.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.4,12,10),material(0xd9b08f));head.position.y=1.95;player.add(head);player.position.set(0,0,18);scene.add(player);
-function npc(name,x,z,color){let g=new THREE.Group();let robe=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.95,4,8),material(color));robe.position.y=1;g.add(robe);let h=new THREE.Mesh(new THREE.SphereGeometry(.4,12,10),material(0xe0b899));h.position.y=1.9;g.add(h);g.position.set(x,0,z);scene.add(g);return {name,group:g}}
-const hermine=npc('Hermine',-5,1,0x6b426e),ine=npc('Ine',7,-4,0x527d75),quinn=npc('Quinn',-10,-9,0x765d9d);
-const props=[{name:'Oud spreukenboek',x:10,z:13,type:'book'},{name:'Blauwe kristalsteen',x:-13,z:-14,type:'crystal'},{name:'Schoolbrief',x:4,z:-28,type:'letter'}];
-box(10,.5,13,1.2,.2,.9,wood);let gem=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshStandardMaterial({color:0x8feaff,metalness:.2,roughness:.25}));gem.position.set(-13,1.3,-14);scene.add(gem);box(4,.25,-28,1,.08,.8,material(0xe9dfc5));
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(!started)return;if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='i'){let b=document.getElementById('bag');b.style.display=b.style.display==='block'?'none':'block'}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-renderer.domElement.addEventListener('click',()=>{if(started&&!talking)renderer.domElement.requestPointerLock()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.002;pitch=Math.max(-1,Math.min(1,pitch-e.movementY*.002))}});
-function show(w,t,opts){talking=true;document.exitPointerLock();document.getElementById('talk').style.display='block';document.getElementById('who').textContent=w;document.getElementById('words').textContent=t;let c=document.getElementById('choices');c.innerHTML='';opts.forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;c.appendChild(b)})}
-function close(){talking=false;document.getElementById('talk').style.display='none'}
-function add(n){if(!items.includes(n))items.push(n);document.getElementById('count').textContent=items.length;document.getElementById('things').innerHTML=items.map(x=>'✨ '+x).join('<br>')}
-function interact(){if(!near){hint.textContent='Er is niets dichtbij. Verken de binnenplaats.';return}
-if(near===hermine){if(!met){met=true;show('Hermine','Welkom op school! Ik geef natuurwetenschappen. In mijn lessen oefenen we ook praktische dingen: hoe je jezelf beschermt en hoe je rustig blijft als magie onverwacht verschijnt.',[['Waarom is magie verboden?',()=>show('Hermine','De wet verbiedt het gebruik van krachten. Maar op deze school leren we stiekem hoe je jezelf kunt verdedigen.',[['Ik zal voorzichtig zijn.',()=>{close();hint.textContent='Zoek het oude spreukenboek en de blauwe kristalsteen.'}]]])],['Heb ik zelf krachten?',()=>show('Hermine','Soms zijn bijzondere gaven zo goed verstopt dat zelfs hun eigenaar ze nog niet voelt.',[['Ik ga het ontdekken.',()=>close()]])]])}
-else if(book&&crystal){level=2;document.getElementById('level').textContent=2;show('Hermine','De steen licht op bij jou… Ik vermoedde al dat je bijzonder was. We moeten voorzichtig zijn. Irina, de IJskoningin, verzamelt krachten.',[['Wie is Irina?',()=>show('Hermine','Ze wil alle krachten voor zichzelf. Laat haar niet ontdekken wat jij kunt.',[['Ik zal opletten.',()=>close()]])],['Wat gebeurt er nu?',()=>{close();hint.textContent='Level 2 ontgrendeld! Je eerste les begint binnenkort.'}]])}
-else show('Hermine','Zoek eerst het oude spreukenboek en de blauwe steen. Breng ze daarna naar mij.',[['Ik ga zoeken.',()=>close()]])}
-else if(near===ine||near===quinn){show(near.name,near===ine?'Hé! Ik zit al even op deze school. De kamers worden gekozen op basis van je persoonlijkheid. Benieuwd waar jij terechtkomt!':'Er zijn oude gangen waar leerlingen niet mogen komen. Misschien vinden we daar ooit iets geheimzinnigs.',[['Tot straks!',()=>close()]])}
-else{let o=near;if(o.type==='book'&&!book){book=true;add('Oud spreukenboek');powers++;document.getElementById('powers').textContent=powers+' / 5';show('Je vond iets','Zodra je het boek aanraakt, verschijnt er heel even een gouden licht rond je vingers.',[['Bewaren',()=>{close();hint.textContent='Zoek nu de blauwe kristalsteen.'}]])}else if(o.type==='crystal'&&!crystal){crystal=true;add('Blauwe kristalsteen');powers++;document.getElementById('powers').textContent=powers+' / 5';show('Een geheimzinnig licht','De steen gloeit zodra je hem aanraakt. Je voelt een kracht die je niet kunt verklaren.',[['Verder',()=>{close();hint.textContent='Zoek Hermine en vertel haar over de steen.'}]])}else if(o.type==='letter'){add('Schoolbrief');show('Schoolbrief','Je kamer is toegewezen. Volg na je eerste les de lichtjes naar de slaapzaal.',[['Bewaren',()=>close()]])}else hint.textContent='Je hebt dit al onderzocht.'}}
-document.getElementById('say').onclick=()=>{let v=document.getElementById('custom').value.trim();if(!v)return;document.getElementById('custom').value='';show('Jij: '+v,'Je gesprekspartner denkt even na. “Dat is een goede vraag. Blijf nieuwsgierig en kijk goed om je heen.”',[['Verder',()=>close()]])};
-function findNear(){near=null;let best=3.6;for(let n of [hermine,ine,quinn]){let d=player.position.distanceTo(n.group.position);if(d<best){best=d;near=n}}for(let o of props){let d=Math.hypot(player.position.x-o.x,player.position.z-o.z);if(d<best){best=d;near=o}}if(near)hint.innerHTML='Druk op <b>E</b> om te praten of onderzoeken.';else hint.innerHTML='Z Q S D = lopen · muis = kijken · spatie = springen · Shift = sprinten · E = praten · I = tas'}
-function animate(){requestAnimationFrame(animate);if(started&&!talking){let f=(keys.z?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.q?1:0),v=keys.shift?.24:.12;player.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v;player.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v;player.position.x=Math.max(-48,Math.min(48,player.position.x));player.position.z=Math.max(-45,Math.min(45,player.position.z));if(keys[' ']&&ground){jump=.22;ground=false}player.position.y+=jump;jump-=.012;if(player.position.y<=0){player.position.y=0;jump=0;ground=true}camera.position.set(player.position.x,player.position.y+2.1,player.position.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;findNear()}renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-})();</script></body></html>
+(function () {
+  'use strict';
+  var hint = document.getElementById('hint');
+  var started = false, locked = false, talking = false, near = null;
+  var level = 1, powers = 0, items = [], met = false, bookFound = false, crystalFound = false;
+  var jumpVelocity = 0, onGround = true, yaw = 0, pitch = 0;
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem('hidden-heir-save') || 'null'); } catch (e) { saved = null; }
+  if (saved && Array.isArray(saved.items)) {
+    items = saved.items;
+    level = Number(saved.level) || 1;
+    powers = Number(saved.powers) || 0;
+    met = !!saved.met;
+    bookFound = !!saved.bookFound;
+    crystalFound = !!saved.crystalFound;
+  }
+  document.getElementById('level').textContent = level;
+  document.getElementById('powers').textContent = powers + ' / 5';
+  document.getElementById('count').textContent = items.length;
+  document.getElementById('things').innerHTML = items.length ? items.map(function (x) { return '✨ ' + x; }).join('<br>') : 'Je tas is nog leeg.';
+
+  function saveGame() {
+    try {
+      localStorage.setItem('hidden-heir-save', JSON.stringify({
+        items: items, level: level, powers: powers, met: met,
+        bookFound: bookFound, crystalFound: crystalFound
+      }));
+    } catch (e) {}
+  }
+
+  window.addEventListener('game-start', function () {
+    started = true;
+    if (!window.THREE) {
+      hint.textContent = 'De 3D-engine is niet geladen. Controleer je internetverbinding en ververs de pagina.';
+    } else {
+      hint.textContent = 'Welkom! Verken de binnenplaats. Zoek Hermine en druk op E om met haar te praten.';
+    }
+  });
+
+  if (!window.THREE) {
+    hint.textContent = 'De 3D-engine wordt geladen. Je kunt alvast op START AVONTUUR klikken.';
+    return;
+  }
+
+  var THREE = window.THREE;
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9db6c9);
+  scene.fog = new THREE.Fog(0x9db6c9, 35, 110);
+  var camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 180);
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xdcecff, 0x35402f, 2));
+  var sun = new THREE.DirectionalLight(0xffe6bc, 2);
+  sun.position.set(-20, 35, 18);
+  sun.castShadow = true;
+  scene.add(sun);
+
+  function material(color) {
+    return new THREE.MeshStandardMaterial({ color: color, roughness: 0.85 });
+  }
+  var stone = material(0x778391), roof = material(0x29384e), grass = material(0x526b58);
+  var path = material(0xb4a68d), wood = material(0x674832), dark = material(0x26374d);
+
+  function addBox(x, y, z, width, height, depth, mat) {
+    var object = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
+    object.position.set(x, y, z);
+    object.castShadow = true;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  addBox(0, -0.55, 0, 110, 1, 100, grass);
+  addBox(0, -0.02, 7, 9, 0.12, 78, path);
+  addBox(0, -0.02, -20, 42, 0.12, 7, path);
+  addBox(0, 7, -39, 48, 14, 5, stone);
+  addBox(0, 15, -39, 52, 2, 7, dark);
+  for (var wx = -20; wx <= 20; wx += 10) {
+    addBox(wx, 4, -36.3, 3.4, 8, 0.35, dark);
+    addBox(wx, 4, -36.05, 2.4, 5, 0.2, roof);
+  }
+  function addTower(x, z, height) {
+    var towerBody = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.5, height, 8), stone);
+    towerBody.position.set(x, height / 2, z);
+    towerBody.castShadow = true;
+    scene.add(towerBody);
+    var towerRoof = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 8), roof);
+    towerRoof.position.set(x, height + 2.5, z);
+    towerRoof.castShadow = true;
+    scene.add(towerRoof);
+  }
+  addTower(-21, -39, 17);
+  addTower(21, -39, 17);
+  addTower(0, -39, 20);
+
+  for (var ti = 0; ti < 30; ti++) {
+    var tx = Math.sin(ti * 9.3) * 43;
+    var tz = Math.cos(ti * 4.7) * 37;
+    if (Math.abs(tx) < 8 && tz > -30) continue;
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 3, 7), wood);
+    trunk.position.set(tx, 1.5, tz);
+    scene.add(trunk);
+    var crown = new THREE.Mesh(new THREE.SphereGeometry(2.4, 8, 7), material(0x3c6049));
+    crown.position.set(tx, 4, tz);
+    crown.castShadow = true;
+    scene.add(crown);
+  }
+
+  var fountain = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.5, 0.7, 24), dark);
+  fountain.position.set(0, 0.35, 18);
+  scene.add(fountain);
+
+  var player = new THREE.Group();
+  var body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 0.9, 4, 8), material(0x263b58));
+  body.position.y = 1;
+  player.add(body);
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), material(0xd9b08f));
+  head.position.y = 1.95;
+  player.add(head);
+  player.position.set(0, 0, 18);
+  scene.add(player);
+
+  function makeNpc(name, x, z, color) {
+    var group = new THREE.Group();
+    var robe = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 0.95, 4, 8), material(color));
+    robe.position.y = 1;
+    group.add(robe);
+    var npcHead = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), material(0xe0b899));
+    npcHead.position.y = 1.9;
+    group.add(npcHead);
+    group.position.set(x, 0, z);
+    scene.add(group);
+    return { name: name, group: group };
+  }
+  var hermine = makeNpc('Hermine', -5, 1, 0x6b426e);
+  var ine = makeNpc('Ine', 7, -4, 0x527d75);
+  var quinn = makeNpc('Quinn', -10, -9, 0x765d9d);
+  var props = [
+    { name: 'Oud spreukenboek', x: 10, z: 13, type: 'book' },
+    { name: 'Blauwe kristalsteen', x: -13, z: -14, type: 'crystal' },
+    { name: 'Schoolbrief', x: 4, z: -28, type: 'letter' }
+  ];
+  addBox(10, 0.5, 13, 1.2, 0.2, 0.9, wood);
+  var gem = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshStandardMaterial({ color: 0x8feaff, metalness: 0.2, roughness: 0.25 }));
+  gem.position.set(-13, 1.3, -14);
+  scene.add(gem);
+  addBox(4, 0.25, -28, 1, 0.08, 0.8, material(0xe9dfc5));
+
+  function closeTalk() {
+    talking = false;
+    document.getElementById('talk').style.display = 'none';
+  }
+  function showTalk(speaker, message, choices) {
+    talking = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    document.getElementById('talk').style.display = 'block';
+    document.getElementById('who').textContent = speaker;
+    document.getElementById('words').textContent = message;
+    var choicesBox = document.getElementById('choices');
+    choicesBox.innerHTML = '';
+    choices.forEach(function (choice) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice.label;
+      button.addEventListener('click', choice.action);
+      choicesBox.appendChild(button);
+    });
+  }
+  function addItem(name) {
+    if (items.indexOf(name) === -1) items.push(name);
+    document.getElementById('count').textContent = items.length;
+    document.getElementById('things').innerHTML = items.map(function (item) { return '✨ ' + item; }).join('<br>');
+    saveGame();
+  }
+  function updateLevel(value) {
+    level = value;
+    document.getElementById('level').textContent = level;
+    saveGame();
+  }
+  function updatePowers() {
+    document.getElementById('powers').textContent = powers + ' / 5';
+    saveGame();
+  }
+
+  function interact() {
+    if (!near) {
+      hint.textContent = 'Er is niets dichtbij. Verken de binnenplaats.';
+      return;
+    }
+    if (near === hermine) {
+      if (!met) {
+        met = true;
+        saveGame();
+        showTalk('Hermine', 'Welkom op school! Ik geef natuurwetenschappen. In mijn lessen oefenen we ook praktische dingen: hoe je jezelf beschermt en hoe je rustig blijft als magie onverwacht verschijnt.', [
+          { label: 'Waarom is magie verboden?', action: function () {
+            showTalk('Hermine', 'De wet verbiedt het gebruik van krachten. Maar op deze school leren we stiekem hoe je jezelf kunt verdedigen.', [
+              { label: 'Ik zal voorzichtig zijn.', action: function () {
+                closeTalk();
+                hint.textContent = 'Zoek het oude spreukenboek en de blauwe kristalsteen.';
+                document.getElementById('journalText').textContent = 'Hermine heeft je welkom geheten. Zoek het spreukenboek en de blauwe kristalsteen.';
+              }}
+            ]);
+          }},
+          { label: 'Heb ik zelf krachten?', action: function () {
+            showTalk('Hermine', 'Soms zijn bijzondere gaven zo goed verstopt dat zelfs hun eigenaar ze nog niet voelt.', [
+              { label: 'Ik ga het ontdekken.', action: closeTalk }
+            ]);
+          }}
+        ]);
+      } else if (bookFound && crystalFound) {
+        updateLevel(2);
+        showTalk('Hermine', 'De steen licht op bij jou… Ik vermoedde al dat je bijzonder was. We moeten voorzichtig zijn. Irina, de IJskoningin, verzamelt krachten.', [
+          { label: 'Wie is Irina?', action: function () {
+            showTalk('Hermine', 'Ze wil alle krachten voor zichzelf. Laat haar niet ontdekken wat jij kunt.', [
+              { label: 'Ik zal opletten.', action: closeTalk }
+            ]);
+          }},
+          { label: 'Wat gebeurt er nu?', action: function () {
+            closeTalk();
+            hint.textContent = 'Level 2 ontgrendeld! Je eerste les begint binnenkort.';
+            document.getElementById('journalText').textContent = 'Level 2 — De eerste les. Hermine heeft je geholpen bij je eerste ontdekking.';
+          }}
+        ]);
+      } else {
+        showTalk('Hermine', 'Zoek eerst het oude spreukenboek en de blauwe steen. Breng ze daarna naar mij.', [
+          { label: 'Ik ga zoeken.', action: closeTalk }
+        ]);
+      }
+      return;
+    }
+    if (near === ine || near === quinn) {
+      var friendText = near === ine
+        ? 'Hé! Ik zit al even op deze school. De kamers worden gekozen op basis van je persoonlijkheid. Benieuwd waar jij terechtkomt!'
+        : 'Er zijn oude gangen waar leerlingen niet mogen komen. Misschien vinden we daar ooit iets geheimzinnigs.';
+      showTalk(near.name, friendText, [{ label: 'Tot straks!', action: closeTalk }]);
+      return;
+    }
+    var object = near;
+    if (object.type === 'book' && !bookFound) {
+      bookFound = true;
+      powers += 1;
+      addItem('Oud spreukenboek');
+      updatePowers();
+      showTalk('Je vond iets', 'Zodra je het boek aanraakt, verschijnt er heel even een gouden licht rond je vingers.', [
+        { label: 'Bewaren', action: function () {
+          closeTalk();
+          hint.textContent = 'Zoek nu de blauwe kristalsteen.';
+          document.getElementById('journalText').textContent = 'Je vond het oude spreukenboek. Nu zoek je de blauwe kristalsteen.';
+        }}
+      ]);
+    } else if (object.type === 'crystal' && !crystalFound) {
+      crystalFound = true;
+      powers += 1;
+      addItem('Blauwe kristalsteen');
+      updatePowers();
+      showTalk('Een geheimzinnig licht', 'De steen gloeit zodra je hem aanraakt. Je voelt een kracht die je niet kunt verklaren.', [
+        { label: 'Verder', action: function () {
+          closeTalk();
+          hint.textContent = 'Zoek Hermine en vertel haar over de steen.';
+          document.getElementById('journalText').textContent = 'De blauwe kristalsteen reageerde op jou. Breng het nieuws naar Hermine.';
+        }}
+      ]);
+    } else if (object.type === 'letter') {
+      addItem('Schoolbrief');
+      showTalk('Schoolbrief', 'Je kamer is toegewezen. Volg na je eerste les de lichtjes naar de slaapzaal.', [
+        { label: 'Bewaren', action: closeTalk }
+      ]);
+    } else {
+      hint.textContent = 'Je hebt dit al onderzocht.';
+    }
+  }
+
+  document.getElementById('say').addEventListener('click', function () {
+    var input = document.getElementById('custom');
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    showTalk('Jij: ' + text, 'Je gesprekspartner denkt even na. “Dat is een goede vraag. Blijf nieuwsgierig en kijk goed om je heen.”', [
+      { label: 'Verder', action: closeTalk }
+    ]);
+  });
+
+  var keys = {};
+  window.addEventListener('keydown', function (event) {
+    var key = event.key.toLowerCase();
+    keys[key] = true;
+    if (!started) return;
+    if (key === 'e') interact();
+    if (key === 'i') {
+      var bag = document.getElementById('bag');
+      bag.style.display = bag.style.display === 'block' ? 'none' : 'block';
+    }
+    if (key === 'j') {
+      var journal = document.getElementById('journal');
+      journal.style.display = journal.style.display === 'block' ? 'none' : 'block';
+    }
+    if (key === ' ' && event.target === document.body) event.preventDefault();
+  });
+  window.addEventListener('keyup', function (event) {
+    keys[event.key.toLowerCase()] = false;
+  });
+  renderer.domElement.addEventListener('click', function () {
+    if (started && !talking && document.pointerLockElement !== renderer.domElement) {
+      renderer.domElement.requestPointerLock();
+    }
+  });
+  document.addEventListener('pointerlockchange', function () {
+    locked = document.pointerLockElement === renderer.domElement;
+  });
+  document.addEventListener('mousemove', function (event) {
+    if (locked) {
+      yaw -= event.movementX * 0.002;
+      pitch = Math.max(-1, Math.min(1, pitch - event.movementY * 0.002));
+    }
+  });
+
+  function findNearest() {
+    near = null;
+    var best = 3.6;
+    [hermine, ine, quinn].forEach(function (npc) {
+      var distance = player.position.distanceTo(npc.group.position);
+      if (distance < best) {
+        best = distance;
+        near = npc;
+      }
+    });
+    props.forEach(function (object) {
+      var distance = Math.hypot(player.position.x - object.x, player.position.z - object.z);
+      if (distance < best) {
+        best = distance;
+        near = object;
+      }
+    });
+    if (near) {
+      hint.innerHTML = 'Druk op <b>E</b> om te praten of onderzoeken.';
+    } else {
+      hint.innerHTML = 'Z Q S D = lopen · muis = kijken · spatie = springen · Shift = sprinten · E = praten · I = tas · J = dagboek';
+    }
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (started && !talking) {
+      var forward = (keys.z ? 1 : 0) - (keys.s ? 1 : 0);
+      var sideways = (keys.d ? 1 : 0) - (keys.q ? 1 : 0);
+      var speed = keys.shift ? 0.24 : 0.12;
+      player.position.x += (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed;
+      player.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed;
+      player.position.x = Math.max(-48, Math.min(48, player.position.x));
+      player.position.z = Math.max(-45, Math.min(45, player.position.z));
+      if (keys[' '] && onGround) {
+        jumpVelocity = 0.22;
+        onGround = false;
+      }
+      player.position.y += jumpVelocity;
+      jumpVelocity -= 0.012;
+      if (player.position.y <= 0) {
+        player.position.y = 0;
+        jumpVelocity = 0;
+        onGround = true;
+      }
+      camera.position.set(player.position.x, player.position.y + 2.1, player.position.z);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+      findNearest();
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+</script>
+</body>
+</html>
