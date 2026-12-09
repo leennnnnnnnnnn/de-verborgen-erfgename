@@ -207,7 +207,7 @@ window.startAdventure = function () {
       return response.text();
     }).then(function (data) { return data.trim(); });
   }
-  Promise.all([1, 2, 3, 4, 5].map(readArtworkChunk)).then(function (parts) {
+  Promise.all([1, 2, 3].map(readArtworkChunk)).then(function (parts) {
     var imageData = 'data:image/jpeg;base64,' + parts.join('');
     document.getElementById('intro').style.backgroundImage =
       'linear-gradient(#07101b66,#07101be8),url("' + imageData + '")';
