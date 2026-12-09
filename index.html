@@ -30,6 +30,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
 .choice-chip{background:#263650;color:#fff;border:1px solid #71829a;padding:9px 11px;font-size:13px}
 .choice-chip.selected{outline:2px solid #f1d38b;background:#405879}
 #appearanceButton{display:none;position:fixed;top:72px;left:14px;z-index:4}
+#soundToggle{position:fixed;top:72px;right:14px;z-index:4}
 .wardrobe-note{font-size:12px;color:#d5d9e2;line-height:1.45}
 </style>
 </head>
@@ -51,6 +52,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
 </div>
 <div id="cross"></div>
 <button id="appearanceButton" type="button" class="choice-chip">👗 Personage / kleding</button>
+<button id="soundToggle" type="button" class="choice-chip">🔊 Geluid aan</button>
 <div id="hint">Klik op START AVONTUUR om te beginnen.</div>
 <div id="talk" class="panel">
   <h2 id="who">Hermine</h2><p id="words"></p>
@@ -99,6 +101,34 @@ window.startAdventure = function () {
 (function () {
   'use strict';
   var hint = document.getElementById('hint');
+  // Sound is generated locally by the browser: footsteps, a soft castle ambience and lesson bells.
+  var audioContext = null, soundEnabled = true, lastFootstep = 0, footstepSide = 0;
+  function startAudio() {
+    if (!soundEnabled) return;
+    try {
+      var AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      if (!audioContext) audioContext = new AudioCtor();
+      if (audioContext.state === 'suspended') audioContext.resume();
+    } catch (e) { soundEnabled = false; }
+  }
+  function tone(frequency, duration, volume, type) {
+    if (!soundEnabled || !audioContext) return;
+    try {
+      var osc = audioContext.createOscillator(), gain = audioContext.createGain();
+      osc.type = type || 'sine'; osc.frequency.setValueAtTime(frequency, audioContext.currentTime);
+      gain.gain.setValueAtTime(Math.max(0.0001, volume || 0.025), audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+      osc.connect(gain); gain.connect(audioContext.destination);
+      osc.start(); osc.stop(audioContext.currentTime + duration);
+    } catch (e) {}
+  }
+  function playBell() { tone(660, .55, .045, 'sine'); setTimeout(function(){ tone(880, .7, .035, 'sine'); }, 150); }
+  document.getElementById('soundToggle').addEventListener('click', function () {
+    soundEnabled = !soundEnabled;
+    this.textContent = soundEnabled ? '🔊 Geluid aan' : '🔇 Geluid uit';
+    if (soundEnabled) { startAudio(); playBell(); }
+  });
   var started = false, locked = false, talking = false, near = null;
   var level = 1, powers = 0, items = [], met = false, bookFound = false, crystalFound = false;
   var jumpVelocity = 0, onGround = true, yaw = 0, pitch = 0;
@@ -128,6 +158,8 @@ window.startAdventure = function () {
 
   window.addEventListener('game-start', function () {
     started = true;
+    startAudio();
+    playBell();
     document.getElementById('appearanceButton').style.display = 'block';
     if (!window.THREE) {
       hint.textContent = 'De 3D-engine is niet geladen. Controleer je internetverbinding en ververs de pagina.';
@@ -238,11 +270,11 @@ window.startAdventure = function () {
     addBox(-11.5, 6.15, railZ, 0.3, 1.55, 0.3, material(0xc6b58f));
     addBox(11.5, 6.15, railZ, 0.3, 1.55, 0.3, material(0xc6b58f));
   }
-  for (var stairStep = 0; stairStep < 12; stairStep++) {
-    var stairY = 0.42 + stairStep * 0.39;
-    var stairZ = -73 + stairStep * 1.7;
-    addBox(-14.2, stairY, stairZ, 5.2, 0.42, 1.8, material(0x85858a));
-    addBox(14.2, stairY, stairZ, 5.2, 0.42, 1.8, material(0x85858a));
+  for (var stairStep = 0; stairStep < 14; stairStep++) {
+    var stairY = 0.21 + stairStep * 0.39;
+    var stairZ = -73 + stairStep * 1.45;
+    addBox(-14.2, stairY, stairZ, 5.2, 0.42, 1.58, material(0x85858a));
+    addBox(14.2, stairY, stairZ, 5.2, 0.42, 1.58, material(0x85858a));
   }
   // Tall stained-glass windows on both side walls.
   for (var stainedZ of [-48, -60, -72, -82]) {
@@ -614,6 +646,15 @@ window.startAdventure = function () {
   var tanne = makeNpc('Tanne', 6, -63, 0x45664f, 0x38231e);
   var alma = makeNpc('Alma', -6, -58, 0x4e6a83, 0x4a2d22);
   var juliette = makeNpc('Juliette', 5, -76, 0x7b394e, 0x8b6739);
+  // Leerkrachten staan op verschillende plekken in de grote hal, elk met een eigen les.
+  var teachers = [
+    { npc: makeNpc('Punithah', -9, -48, 0x4c617e, 0x33271f), subject: 'Wiskunde', question: 'Je staat voor een raadsel op het bord: hoeveel is 7 × 8?', answers: ['54', '56', '64'], correct: 1, success: 'Juist! Je hebt de rekenpuzzel opgelost. Punithah schrijft een gouden ster in je lesboek.' },
+    { npc: makeNpc('Robin', 9, -52, 0x526d5b, 0x493326), subject: 'Nederlands', question: 'Welke van deze woorden is een werkwoord?', answers: ['Kasteel', 'Fluisteren', 'Blauw'], correct: 1, success: 'Goed gezien! “Fluisteren” is een werkwoord. Robin geeft je een raadselachtige zin om te onthouden.' },
+    { npc: makeNpc('Marie-Chloé', -9, -67, 0x6f4f75, 0x67452f), subject: 'Frans', question: 'Wat betekent “bonjour”?', answers: ['Goedemorgen / hallo', 'Tot ziens', 'Dank je'], correct: 0, success: 'Très bien! Je hebt het juist. Marie-Chloé geeft je een Frans wachtwoord.' },
+    { npc: makeNpc('Kevin', 9, -67, 0x7b6849, 0x392b24), subject: 'Aardrijkskunde', question: 'Op welk continent ligt België?', answers: ['Azië', 'Europa', 'Afrika'], correct: 1, success: 'Correct! Kevin toont België op een grote kaart en markeert een geheime plek.' },
+    { npc: makeNpc('Liza', -9, -80, 0x4b6874, 0x8a6544), subject: 'Technologie', question: 'Welk onderdeel laat een eenvoudige lamp branden als de stroomkring gesloten is?', answers: ['Een gesloten stroomkring', 'Een losse draad', 'Een lege batterij'], correct: 0, success: 'Dat klopt! Liza laat je een klein lichtmechanisme activeren.' },
+    { npc: makeNpc('Kristhna', 9, -80, 0x80604d, 0x30251f), subject: 'Welzijn', question: 'Je raakt de draad kwijt tijdens een moeilijke opdracht. Wat helpt het meest?', answers: ['Rustig ademhalen en opnieuw proberen', 'Alles opgeven', 'In paniek rondrennen'], correct: 0, success: 'Goed antwoord. Kristhna leert je een korte focus-oefening voor spannende momenten.' }
+  ];
   var props = [
     { name: 'Oud spreukenboek', x: 10, z: 13, type: 'book' },
     { name: 'Blauwe kristalsteen', x: -13, z: -14, type: 'crystal' },
@@ -665,6 +706,38 @@ window.startAdventure = function () {
   function interact() {
     if (!near) {
       hint.textContent = 'Er is niets dichtbij. Verken de binnenplaats.';
+      return;
+    }
+    var teacherEntry = teachers.find(function (entry) { return near === entry.npc; });
+    if (teacherEntry) {
+      var lesson = teacherEntry;
+      showTalk(lesson.npc.name, 'Les: ' + lesson.subject + '. ' + lesson.question, lesson.answers.map(function (answer, index) {
+        return { label: answer, action: function () {
+          if (index === lesson.correct) {
+            addItem('Lesster: ' + lesson.subject);
+            playBell();
+            showTalk(lesson.npc.name, lesson.success, [{ label: 'Bedankt, ik ga verder!', action: function () {
+              closeTalk();
+              hint.textContent = 'Les voltooid: ' + lesson.subject + '! Zoek een andere leerkracht voor een nieuwe uitdaging.';
+              document.getElementById('journalText').textContent = 'Je volgde de les ' + lesson.subject + ' bij ' + lesson.npc.name + ' en loste de opdracht op.';
+            }}]);
+          } else {
+            tone(180, .3, .035, 'triangle');
+            showTalk(lesson.npc.name, 'Nog niet helemaal. Denk rustig na en probeer de opdracht nog eens.', [{ label: 'Opnieuw proberen', action: function () {
+              showTalk(lesson.npc.name, 'Les: ' + lesson.subject + '. ' + lesson.question, lesson.answers.map(function (retry, retryIndex) {
+                return { label: retry, action: function () {
+                  if (retryIndex === lesson.correct) {
+                    addItem('Lesster: ' + lesson.subject); playBell();
+                    showTalk(lesson.npc.name, lesson.success, [{ label: 'Les afronden', action: closeTalk }]);
+                  } else {
+                    showTalk(lesson.npc.name, 'Bijna! Je mag de les later opnieuw proberen.', [{ label: 'Oké', action: closeTalk }]);
+                  }
+                }};
+              }));
+            }}]);
+          }
+        }};
+      }));
       return;
     }
     if (near === hermine) {
@@ -836,7 +909,7 @@ window.startAdventure = function () {
   function findNearest() {
     near = null;
     var best = 3.6;
-    [hermine, ine, quinn, alma, tanne, juliette].forEach(function (npc) {
+    [hermine, ine, quinn, alma, tanne, juliette].concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc) {
       var distance = player.position.distanceTo(npc.group.position);
       if (distance < best) {
         best = distance;
@@ -868,15 +941,15 @@ window.startAdventure = function () {
       player.position.x = Math.max(-48, Math.min(48, player.position.x));
       player.position.z = Math.max(-94, Math.min(45, player.position.z));
       // Walkable staircase ramps on both sides of the Great Hall.
-      var stairX = Math.abs(Math.abs(player.position.x) - 14.2) < 3.1;
-      var stairZ = player.position.z >= -74.2 && player.position.z <= -52.5;
+      var stairX = Math.abs(Math.abs(player.position.x) - 14.2) < 3.0;
+      var stairZ = player.position.z >= -73.8 && player.position.z <= -53.4;
       var floorY = 0;
       if (stairX && stairZ) {
-        var stairIndex = Math.max(0, Math.min(11, Math.floor((player.position.z + 73.8) / 1.7)));
-        floorY = (stairIndex + 1) * 0.39;
+        var stairIndex = Math.max(0, Math.min(13, Math.floor((player.position.z + 73.8) / 1.45)));
+        floorY = 0.42 + stairIndex * 0.39;
       } else if (Math.abs(player.position.x) > 11.3 && Math.abs(player.position.x) < 19.8 &&
-                 player.position.z > -86 && player.position.z < -40) {
-        floorY = 5.2;
+                 player.position.z > -86 && player.position.z < -53.4) {
+        floorY = 5.475;
       }
       if (keys[' '] && onGround) {
         jumpVelocity = 0.22;
@@ -893,6 +966,11 @@ window.startAdventure = function () {
       }
       player.rotation.y = yaw;
       var isMoving = !!(forward || sideways);
+      if (isMoving && performance.now() - lastFootstep > (keys.shift ? 260 : 390)) {
+        lastFootstep = performance.now(); footstepSide++;
+        tone(footstepSide % 2 ? 92 : 118, .075, keys.shift ? .035 : .022, 'triangle');
+        tone(footstepSide % 2 ? 48 : 56, .055, .018, 'sine');
+      }
       var runningCycle = performance.now() * (keys.shift ? 0.014 : 0.009);
       leftArm.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.58 : 0.025);
       rightArm.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.58 : 0.025);
@@ -909,7 +987,7 @@ window.startAdventure = function () {
     }
     // Give the other students a gentle stepping-in-place animation too.
     var npcTime = performance.now() * 0.0025;
-    [hermine, ine, quinn, alma, tanne, juliette].forEach(function (npc, index) {
+    [hermine, ine, quinn, alma, tanne, juliette].concat(teachers.map(function (entry) { return entry.npc; })).forEach(function (npc, index) {
       var step = npcTime + index * 0.85;
       var walking = false;
       if (npc.following && started && !talking && !wardrobeOpen) {
@@ -924,15 +1002,15 @@ window.startAdventure = function () {
           walking = true;
         }
       }
-      var npcStairX = Math.abs(Math.abs(npc.group.position.x) - 14.2) < 3.1;
-      var npcStairZ = npc.group.position.z >= -74.2 && npc.group.position.z <= -52.5;
+      var npcStairX = Math.abs(Math.abs(npc.group.position.x) - 14.2) < 3.0;
+      var npcStairZ = npc.group.position.z >= -73.8 && npc.group.position.z <= -53.4;
       var npcFloorY = 0;
       if (npcStairX && npcStairZ) {
-        var npcStairIndex = Math.max(0, Math.min(11, Math.floor((npc.group.position.z + 73.8) / 1.7)));
-        npcFloorY = (npcStairIndex + 1) * 0.39;
+        var npcStairIndex = Math.max(0, Math.min(13, Math.floor((npc.group.position.z + 73.8) / 1.45)));
+        npcFloorY = 0.42 + npcStairIndex * 0.39;
       } else if (Math.abs(npc.group.position.x) > 11.3 && Math.abs(npc.group.position.x) < 19.8 &&
-                 npc.group.position.z > -86 && npc.group.position.z < -40) {
-        npcFloorY = 5.2;
+                 npc.group.position.z > -86 && npc.group.position.z < -53.4) {
+        npcFloorY = 5.475;
       }
       npc.group.position.y = npcFloorY;
       var swing = walking ? 0.48 : 0.025;
