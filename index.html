@@ -200,15 +200,13 @@ window.startAdventure = function () {
   scene.background = originalSceneBackground;
   scene.fog = new THREE.Fog(0x22243d, 95, 235);
   var courtyardTexture = null;
-  // Load the compressed artwork in text chunks to keep the game self-contained.
-  function readArtworkChunk(number) {
-    return fetch('./castle-art-' + number + '.txt', { cache: 'force-cache' }).then(function (response) {
-      if (!response.ok) throw new Error('Artworkbestand ' + number + ' ontbreekt.');
-      return response.text();
-    }).then(function (data) { return data.trim(); });
-  }
-  Promise.all([1, 2, 3].map(readArtworkChunk)).then(function (parts) {
-    var imageData = 'data:image/jpeg;base64,' + parts.join('');
+  var courtyardTexture = null;
+  // The compressed picture is stored as text, then decoded into a real game texture.
+  fetch('./castle-art.b64', { cache: 'force-cache' }).then(function (response) {
+    if (!response.ok) throw new Error('De kasteelafbeelding ontbreekt.');
+    return response.text();
+  }).then(function (encodedImage) {
+    var imageData = 'data:image/jpeg;base64,' + encodedImage.trim();
     document.getElementById('intro').style.backgroundImage =
       'linear-gradient(#07101b66,#07101be8),url("' + imageData + '")';
     new THREE.TextureLoader().load(imageData, function (texture) {
@@ -219,25 +217,7 @@ window.startAdventure = function () {
   }).catch(function (error) {
     console.error('De kasteelafbeelding kon niet laden:', error);
   });
-  var camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
-  camera.position.set(0, 4, 33);
-  camera.lookAt(0, 1.4, 25);
-  var renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-  } catch (renderError) {
-    hint.textContent = 'Je browser kan de 3D-wereld niet starten. Probeer Chrome of Edge en zet hardwareversnelling aan.';
-    console.error('WebGL kon niet starten:', renderError);
-    return;
-  }
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  document.body.appendChild(renderer.domElement);
+
   scene.add(new THREE.HemisphereLight(0x8296c7, 0x252435, 1.05));
   var sun = new THREE.DirectionalLight(0xb9c9ff, 1.35);
   sun.position.set(-32, 48, 24);
