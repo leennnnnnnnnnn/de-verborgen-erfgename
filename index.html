@@ -22,6 +22,7 @@ button:hover{background:#f4d995}
 #bag,#journal{display:none;position:fixed;right:14px;top:68px;width:min(320px,90vw);z-index:5}
 #journal{left:14px;right:auto}
 #cross{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid white;border-radius:50%;pointer-events:none;z-index:2}
+#mouseHelp{position:fixed;top:112px;right:14px;z-index:3;background:#101a2bee;border:1px solid #d7b86d;border-radius:9px;padding:8px 11px;font:12px Arial;max-width:220px}
 input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a;color:white;width:min(70%,420px)}
 .small{color:#d5d9e2;font-size:13px;line-height:1.5}
 #choices{display:flex;gap:8px;flex-wrap:wrap}
@@ -50,7 +51,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
   <div class="pill">🏰 De verborgen erfgename · Level <b id="level">1</b></div>
   <div class="pill">✨ Krachten: <b id="powers">0 / 5</b> · 🎒 <b id="count">0</b></div>
 </div>
-<div id="cross"></div>
+<div id="cross"></div><div id="mouseHelp">Klik in het spel om rond te kijken · Esc = muis vrijmaken</div>
 <button id="appearanceButton" type="button" class="choice-chip">👗 Personage / kleding</button>
 <button id="soundToggle" type="button" class="choice-chip">🔊 Geluid aan</button>
 <div id="hint">Klik op START AVONTUUR om te beginnen.</div>
@@ -606,15 +607,60 @@ window.startAdventure = function () {
     npcHead.position.y = 2.25; group.add(npcHead);
     var nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), skin);
     nose.position.set(0, 2.2, -0.34); group.add(nose);
-    [-0.12, 0.12].forEach(function (eyeX) {
-      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), material(0x27221f));
-      eye.position.set(eyeX, 2.3, -0.32); group.add(eye);
+    var faceStyle = {
+      Hermine: { eye: 0x3c5148, brow: 0x59402f, hair: 'long', freckles: false },
+      Ine: { eye: 0x527b72, brow: 0x75543a, hair: 'braid', freckles: true },
+      Quinn: { eye: 0x6b8c9a, brow: 0xb18a54, hair: 'fringe', freckles: false },
+      Tanne: { eye: 0x514035, brow: 0x39271f, hair: 'curly', freckles: true },
+      Alma: { eye: 0x6a795c, brow: 0x4a3023, hair: 'ponytail', freckles: false },
+      Juliette: { eye: 0x64818b, brow: 0x70472e, hair: 'waves', freckles: false }
+    }[name] || { eye: 0x463a32, brow: 0x493326, hair: 'long', freckles: false };
+    [-0.125, 0.125].forEach(function (eyeX) {
+      var eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), material(0xf1e9dc));
+      eyeWhite.scale.set(1, 0.78, 0.55); eyeWhite.position.set(eyeX, 2.3, -0.319); group.add(eyeWhite);
+      var iris = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), material(faceStyle.eye));
+      iris.position.set(eyeX, 2.3, -0.35); group.add(iris);
+      var brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.105, 3, 6), material(faceStyle.brow));
+      brow.position.set(eyeX, 2.385, -0.33); brow.rotation.z = eyeX < 0 ? -0.08 : 0.08; group.add(brow);
     });
+    var mouth = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.018, 0.025), material(0x8e514a));
+    mouth.position.set(0, 2.115, -0.338); group.add(mouth);
+    if (faceStyle.freckles) {
+      [-0.17, -0.12, 0.12, 0.17].forEach(function (fx, index) {
+        var freckle = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), material(0x9b694c));
+        freckle.position.set(fx, 2.19 + (index % 2) * 0.035, -0.328); group.add(freckle);
+      });
+    }
     var hair = material(hairColor);
     var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hair);
     hairCap.position.set(0, 2.39, 0.01); group.add(hairCap);
-    var hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.42, 4, 8), hair);
+    var hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(faceStyle.hair === 'curly' ? 0.19 : 0.14, 0.42, 4, 8), hair);
     hairBack.position.set(0, 2.06, 0.26); group.add(hairBack);
+    if (faceStyle.hair === 'braid' || faceStyle.hair === 'ponytail') {
+      var tiedHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.68, 5, 9), hair);
+      tiedHair.position.set(faceStyle.hair === 'braid' ? 0.27 : 0.02, 1.94, 0.34);
+      tiedHair.rotation.z = faceStyle.hair === 'braid' ? -0.2 : 0.12; group.add(tiedHair);
+    }
+    if (faceStyle.hair === 'fringe') {
+      for (var fringe = -1; fringe <= 1; fringe++) {
+        var lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.2, 4, 8), hair);
+        lock.position.set(fringe * 0.13, 2.3, -0.28); lock.rotation.z = fringe * -0.25; group.add(lock);
+      }
+    }
+    if (faceStyle.hair === 'curly') {
+      for (var curl = 0; curl < 7; curl++) {
+        var curlAngle = curl / 7 * Math.PI * 2;
+        var curlMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 9, 8), hair);
+        curlMesh.position.set(Math.cos(curlAngle) * 0.29, 2.39 + Math.sin(curlAngle) * 0.04, Math.sin(curlAngle) * 0.24);
+        group.add(curlMesh);
+      }
+    }
+    if (faceStyle.hair === 'waves') {
+      [-1, 1].forEach(function (side) {
+        var wave = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.55, 5, 8), hair);
+        wave.position.set(side * 0.29, 2.03, 0.02); wave.rotation.z = side * -0.12; group.add(wave);
+      });
+    }
     [-1, 1].forEach(function (side) {
       var arm = new THREE.Group();
       arm.position.set(side * 0.47, 1.72, 0);
@@ -655,11 +701,54 @@ window.startAdventure = function () {
     { npc: makeNpc('Liza', -9, -80, 0x4b6874, 0x8a6544), subject: 'Technologie', question: 'Welk onderdeel laat een eenvoudige lamp branden als de stroomkring gesloten is?', answers: ['Een gesloten stroomkring', 'Een losse draad', 'Een lege batterij'], correct: 0, success: 'Dat klopt! Liza laat je een klein lichtmechanisme activeren.' },
     { npc: makeNpc('Kristhna', 9, -80, 0x80604d, 0x30251f), subject: 'Welzijn', question: 'Je raakt de draad kwijt tijdens een moeilijke opdracht. Wat helpt het meest?', answers: ['Rustig ademhalen en opnieuw proberen', 'Alles opgeven', 'In paniek rondrennen'], correct: 0, success: 'Goed antwoord. Kristhna leert je een korte focus-oefening voor spannende momenten.' }
   ];
+  // Two explorable upper-floor interiors: a furnished dormitory and a practical classroom.
+  var upperFloor = 5.475;
+  addBox(26.5, upperFloor - 0.18, -66.5, 13, 0.35, 16, material(0x795e4b));
+  addBox(33, upperFloor + 2.0, -66.5, 0.45, 4, 16, stone);
+  addBox(26.5, upperFloor + 2.0, -74.5, 13, 4, 0.45, stone);
+  addBox(26.5, upperFloor + 2.0, -58.5, 13, 4, 0.45, stone);
+  addBox(20.1, upperFloor + 2.0, -74.5, 0.45, 4, 3.0, stone);
+  addBox(20.1, upperFloor + 2.0, -58.5, 0.45, 4, 3.0, stone);
+  addBox(26.5, upperFloor + 4.1, -66.5, 13, 0.3, 16, dark);
+  // Dorm beds, nightstands, rugs, desks, lamps and a wardrobe.
+  var dormRug = new THREE.Mesh(new THREE.CircleGeometry(3.0, 32), material(0x77445a));
+  dormRug.rotation.x = -Math.PI / 2; dormRug.position.set(26.5, upperFloor + 0.015, -66.5); scene.add(dormRug);
+  function dormBed(x, z, blanketColor) {
+    addBox(x, upperFloor + 0.55, z, 2.7, 0.65, 4.2, wood);
+    addBox(x, upperFloor + 0.95, z - 0.2, 2.5, 0.22, 3.9, material(blanketColor));
+    addBox(x, upperFloor + 1.13, z - 1.45, 1.5, 0.28, 0.85, material(0xe9dfcf));
+    addBox(x, upperFloor + 1.0, z + 2.05, 2.9, 1.2, 0.22, wood);
+  }
+  dormBed(23.5, -70.5, 0x465b83); dormBed(29.5, -70.5, 0x6d405a);
+  addBox(31.0, upperFloor + 1.1, -62.0, 2.0, 2.2, 0.75, wood);
+  addBox(25.5, upperFloor + 0.9, -61.0, 3.2, 0.18, 1.2, wood);
+  addBox(25.5, upperFloor + 1.55, -61.0, 0.16, 1.1, 0.16, gold);
+  var dormWindow = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.2), new THREE.MeshStandardMaterial({ color: 0x77a9c5, emissive: 0x23485e, emissiveIntensity: 0.55, side: THREE.DoubleSide }));
+  dormWindow.position.set(32.72, upperFloor + 2.65, -66.5); dormWindow.rotation.y = Math.PI / 2; scene.add(dormWindow);
+  // Classroom in the west wing, with desks and a large teaching board.
+  addBox(-26.5, upperFloor - 0.18, -66.5, 13, 0.35, 16, material(0x77736a));
+  addBox(-33, upperFloor + 2.0, -66.5, 0.45, 4, 16, stone);
+  addBox(-26.5, upperFloor + 2.0, -74.5, 13, 4, 0.45, stone);
+  addBox(-26.5, upperFloor + 2.0, -58.5, 13, 4, 0.45, stone);
+  addBox(-20.1, upperFloor + 2.0, -74.5, 0.45, 4, 3.0, stone);
+  addBox(-20.1, upperFloor + 2.0, -58.5, 0.45, 4, 3.0, stone);
+  addBox(-26.5, upperFloor + 4.1, -66.5, 13, 0.3, 16, dark);
+  addBox(-32.45, upperFloor + 2.5, -66.5, 0.15, 2.5, 8, material(0x253c3d));
+  for (var deskRow = 0; deskRow < 2; deskRow++) {
+    for (var deskCol = 0; deskCol < 3; deskCol++) {
+      var deskX = -29.5 + deskCol * 3.0, deskZ = -69.0 + deskRow * 4.0;
+      addBox(deskX, upperFloor + 0.8, deskZ, 1.8, 0.18, 1.0, wood);
+      addBox(deskX, upperFloor + 0.4, deskZ, 0.12, 0.8, 0.12, dark);
+      addBox(deskX, upperFloor + 0.4, deskZ + 0.4, 0.12, 0.8, 0.12, dark);
+    }
+  }
   var props = [
     { name: 'Oud spreukenboek', x: 10, z: 13, type: 'book' },
     { name: 'Blauwe kristalsteen', x: -13, z: -14, type: 'crystal' },
     { name: 'Schoolbrief', x: 4, z: -28, type: 'letter' },
-    { name: 'De grote kasteeldeur', x: 0, z: -34.5, type: 'door' }
+    { name: 'De grote kasteeldeur', x: 0, z: -34.5, type: 'door' },
+    { name: 'De slaapzaal', x: 21.3, z: -66.5, type: 'dormDoor' },
+    { name: 'Het praktijklokaal', x: -21.3, z: -66.5, type: 'classDoor' }
   ];
   addBox(10, 0.5, 13, 1.2, 0.2, 0.9, wood);
   var gem = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshStandardMaterial({ color: 0x8feaff, metalness: 0.2, roughness: 0.25 }));
@@ -819,7 +908,17 @@ window.startAdventure = function () {
       return;
     }
     var object = near;
-    if (object.type === 'door') {
+    if (object.type === 'dormDoor') {
+      showTalk('De slaapzaal', 'Je duwt de houten deur open. Binnen staan bedden, bureaus en een grote kast. Het is eindelijk jouw kamer!', [
+        { label: 'Binnen rondkijken', action: function () { closeTalk(); hint.textContent = 'Je bent in de slaapzaal. Loop rond en nodig een vriendin uit om mee te komen.'; document.getElementById('journalText').textContent = 'Je hebt de slaapzaal gevonden. Hier kun je met je vriendinnen afspreken.'; } },
+        { label: 'Terug naar de galerij', action: closeTalk }
+      ]);
+    } else if (object.type === 'classDoor') {
+      showTalk('Het praktijklokaal', 'Dit lokaal is ingericht voor proefjes en geheime verdedigingslessen. Er staan werkbanken en oefenmateriaal klaar.', [
+        { label: 'De lesruimte bekijken', action: function () { closeTalk(); hint.textContent = 'Welkom in het praktijklokaal. Zoek een leerkracht voor een opdracht.'; } },
+        { label: 'Terug naar de galerij', action: closeTalk }
+      ]);
+    } else if (object.type === 'door') {
       showTalk('De grote kasteeldeur', 'De zware deuren staan open. Achter de poort zie je de grote hal, hoge zuilen en zwevende kaarsen.', [
         { label: 'Naar binnen gaan', action: function () {
           closeTalk();
@@ -864,17 +963,45 @@ window.startAdventure = function () {
 
   document.getElementById('say').addEventListener('click', function () {
     var input = document.getElementById('custom');
-    var text = input.value.trim();
-    if (!text) return;
+    var said = input.value.trim();
+    if (!said) return;
     input.value = '';
-    showTalk('Jij: ' + text, 'Je gesprekspartner denkt even na. “Dat is een goede vraag. Blijf nieuwsgierig en kijk goed om je heen.”', [
-      { label: 'Verder', action: closeTalk }
-    ]);
+    var lower = said.toLowerCase();
+    var reply = 'Oké, ik snap wat je bedoelt.';
+    var speaker = near && near.name ? near.name : 'Je gesprekspartner';
+    if (/kom je mee|ga je mee|mee naar mijn kamer|naar mijn kamer/.test(lower)) {
+      if (near && near.group && near !== hermine) {
+        near.following = true;
+        near.group.userData.following = true;
+        reply = 'Ja hoor! Ik kom met je mee. Zeg maar waar we naartoe gaan.';
+      } else {
+        reply = 'Ik kan nu niet met je meelopen, maar ik heb je gehoord.';
+      }
+    } else if (/wacht hier|blijf hier/.test(lower)) {
+      if (near && near.group) { near.following = false; near.group.userData.following = false; }
+      reply = 'Is goed, ik wacht hier op je.';
+    } else if (/hoi|hey|hallo/.test(lower)) {
+      reply = 'Hey! Fijn je te zien.';
+    } else if (/bedankt|dank je/.test(lower)) {
+      reply = 'Graag gedaan!';
+    } else if (/ik ga|tot straks|doei/.test(lower)) {
+      reply = 'Tot straks! Ik zie je later.';
+    } else if (/les|klas|lokaal/.test(lower)) {
+      reply = 'De lokalen liggen boven. Kijk goed rond, dan vind je ze.';
+    } else if (said.indexOf('?') >= 0) {
+      reply = 'Hmm, daar moet ik even over nadenken. Ik weet het niet zeker.';
+    } else if (/sorry|oeps/.test(lower)) {
+      reply = 'Geeft niet hoor.';
+    } else {
+      reply = 'Oké! Vertel gerust verder als je nog iets wilt zeggen.';
+    }
+    showTalk(speaker, reply, [{ label: 'Verder', action: closeTalk }]);
   });
 
   var keys = {};
   window.addEventListener('keydown', function (event) {
     var key = event.key.toLowerCase();
+    if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(key) >= 0 && started && !talking) event.preventDefault();
     keys[key] = true;
     if (!started) return;
     if (key === 'e') interact();
@@ -892,12 +1019,22 @@ window.startAdventure = function () {
     keys[event.key.toLowerCase()] = false;
   });
   renderer.domElement.addEventListener('click', function () {
-    if (started && !talking && document.pointerLockElement !== renderer.domElement) {
-      renderer.domElement.requestPointerLock();
+    if (started && !talking && !wardrobeOpen && document.pointerLockElement !== renderer.domElement) {
+      var lockRequest = renderer.domElement.requestPointerLock();
+      if (lockRequest && typeof lockRequest.catch === 'function') {
+        lockRequest.catch(function () { hint.textContent = 'Klik nog eens in het spel om de muisbediening te activeren.'; });
+      }
     }
   });
   document.addEventListener('pointerlockchange', function () {
     locked = document.pointerLockElement === renderer.domElement;
+    document.getElementById('mouseHelp').textContent = locked
+      ? 'Muis actief · Esc = cursor vrij'
+      : 'Klik in het spel om rond te kijken · Esc = muis vrijmaken';
+  });
+  document.addEventListener('pointerlockerror', function () {
+    locked = false;
+    hint.textContent = 'De muis kon niet vastgezet worden. Klik opnieuw in het 3D-beeld.';
   });
   document.addEventListener('mousemove', function (event) {
     if (locked) {
@@ -947,8 +1084,8 @@ window.startAdventure = function () {
       if (stairX && stairZ) {
         var stairIndex = Math.max(0, Math.min(13, Math.floor((player.position.z + 73.8) / 1.45)));
         floorY = 0.42 + stairIndex * 0.39;
-      } else if (Math.abs(player.position.x) > 11.3 && Math.abs(player.position.x) < 19.8 &&
-                 player.position.z > -86 && player.position.z < -53.4) {
+      } else if (Math.abs(player.position.x) > 11.3 && Math.abs(player.position.x) < 33.2 &&
+                 player.position.z > -86 && player.position.z < -40) {
         floorY = 5.475;
       }
       if (keys[' '] && onGround) {
@@ -957,6 +1094,10 @@ window.startAdventure = function () {
       }
       player.position.y += jumpVelocity;
       jumpVelocity -= 0.012;
+      // Snap upward onto each physical tread; gravity handles descending.
+      if (onGround && jumpVelocity === 0 && floorY > player.position.y) {
+        player.position.y = floorY;
+      }
       if (player.position.y <= floorY) {
         player.position.y = floorY;
         jumpVelocity = 0;
@@ -1008,8 +1149,8 @@ window.startAdventure = function () {
       if (npcStairX && npcStairZ) {
         var npcStairIndex = Math.max(0, Math.min(13, Math.floor((npc.group.position.z + 73.8) / 1.45)));
         npcFloorY = 0.42 + npcStairIndex * 0.39;
-      } else if (Math.abs(npc.group.position.x) > 11.3 && Math.abs(npc.group.position.x) < 19.8 &&
-                 npc.group.position.z > -86 && npc.group.position.z < -53.4) {
+      } else if (Math.abs(npc.group.position.x) > 11.3 && Math.abs(npc.group.position.x) < 33.2 &&
+                 npc.group.position.z > -86 && npc.group.position.z < -40) {
         npcFloorY = 5.475;
       }
       npc.group.position.y = npcFloorY;
