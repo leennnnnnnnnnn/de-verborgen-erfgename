@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#101827;color:#fff;font-family:Georgia,serif}
 canvas{display:block}
-#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101b66,#07101be8),url('./castle-courtyard.jpg') center/cover no-repeat;z-index:10}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101b66,#07101be8);z-index:10}
 .card,.panel{background:#101a2bee;border:1px solid #d7b86d;border-radius:18px;padding:24px;box-shadow:0 12px 40px #0008}
 .card{max-width:680px;margin:18px;text-align:center}
 h1,h2{color:#e8c879}
@@ -199,8 +199,26 @@ window.startAdventure = function () {
   var originalSceneBackground = new THREE.Color(0x151b34);
   scene.background = originalSceneBackground;
   scene.fog = new THREE.Fog(0x22243d, 95, 235);
-  var courtyardTexture = new THREE.TextureLoader().load('./castle-courtyard.jpg');
-  courtyardTexture.colorSpace = THREE.SRGBColorSpace;
+  var courtyardTexture = null;
+  // Load the compressed artwork in text chunks to keep the game self-contained.
+  function readArtworkChunk(number) {
+    return fetch('./castle-art-' + number + '.txt', { cache: 'force-cache' }).then(function (response) {
+      if (!response.ok) throw new Error('Artworkbestand ' + number + ' ontbreekt.');
+      return response.text();
+    }).then(function (data) { return data.trim(); });
+  }
+  Promise.all([1, 2, 3, 4, 5].map(readArtworkChunk)).then(function (parts) {
+    var imageData = 'data:image/jpeg;base64,' + parts.join('');
+    document.getElementById('intro').style.backgroundImage =
+      'linear-gradient(#07101b66,#07101be8),url("' + imageData + '")';
+    new THREE.TextureLoader().load(imageData, function (texture) {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      courtyardTexture = texture;
+      if (photoCourtyardMode) scene.background = texture;
+    });
+  }).catch(function (error) {
+    console.error('De kasteelafbeelding kon niet laden:', error);
+  });
   var camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
   camera.position.set(0, 4, 33);
   camera.lookAt(0, 1.4, 25);
@@ -894,7 +912,7 @@ window.startAdventure = function () {
   });
   var photoCourtyardMode = true;
   exteriorWorldObjects.forEach(function (object) { object.visible = false; });
-  scene.background = courtyardTexture;
+  scene.background = courtyardTexture || originalSceneBackground;
 
   function closeTalk() {
     talking = false;
@@ -1221,7 +1239,7 @@ window.startAdventure = function () {
       if (shouldShowCourtyardArtwork !== photoCourtyardMode) {
         photoCourtyardMode = shouldShowCourtyardArtwork;
         exteriorWorldObjects.forEach(function (object) { object.visible = !photoCourtyardMode; });
-        scene.background = photoCourtyardMode ? courtyardTexture : originalSceneBackground;
+        scene.background = photoCourtyardMode ? (courtyardTexture || originalSceneBackground) : originalSceneBackground;
         hint.textContent = photoCourtyardMode
           ? 'Je bent terug op de binnenplaats. Ga naar de grote ingang om het kasteel binnen te gaan.'
           : 'Je bent binnen! Verken de grote hal, zoek de lokalen en praat met je vrienden.';
