@@ -108,6 +108,13 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
     <button type="button" class="choice-chip" data-hair="0x17191e">Zwart</button>
     <button type="button" class="choice-chip" data-hair="0x9a5147">Koperrood</button>
   </div>
+  <h3>Huidskleur</h3>
+  <div class="wardrobe-row">
+    <button type="button" class="choice-chip" data-skin="0xf0c9a8">Licht</button>
+    <button type="button" class="choice-chip" data-skin="0xd9b08f">Warm</button>
+    <button type="button" class="choice-chip" data-skin="0xb98062">Getint</button>
+    <button type="button" class="choice-chip" data-skin="0x80543f">Diep</button>
+  </div>
   <h3>Ogen</h3>
   <div class="wardrobe-row">
     <button type="button" class="choice-chip" data-eyes="0x4b3022">Bruin</button>
@@ -681,6 +688,12 @@ window.startAdventure = function () {
   hood.scale.set(1.05, 1.12, 0.9); hood.position.set(0, 2.34, 0.18); hood.visible = false; player.add(hood);
   var scarf = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.16), trimMat);
   scarf.position.set(0, 1.68, -0.47); player.add(scarf);
+  var collar = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.075, 10, 28), material(0xd8c49b));
+  collar.rotation.x = Math.PI / 2; collar.position.set(0, 1.91, 0); player.add(collar);
+  var crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 1), material(0xf0ce78));
+  crest.position.set(0, 1.58, -0.49); player.add(crest);
+  var robeHem = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 8, 24), trimMat);
+  robeHem.rotation.x = Math.PI / 2; robeHem.position.set(0, 0.39, 0); player.add(robeHem);
   var furCollar = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.13, 8, 20), material(0xd6d0c4));
   furCollar.rotation.x = Math.PI / 2; furCollar.position.y = 1.92; furCollar.visible = false; player.add(furCollar);
 
@@ -714,6 +727,15 @@ window.startAdventure = function () {
   var hairSideL = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.35, 4, 8), hairMat);
   hairSideL.position.set(-0.3, 2.18, -0.03); player.add(hairSideL);
   var hairSideR = hairSideL.clone(); hairSideR.position.x = 0.3; player.add(hairSideR);
+  var playerPonytail = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.58, 6, 12), hairMat);
+  playerPonytail.position.set(0.12, 1.94, 0.36); playerPonytail.rotation.x = -0.18; player.add(playerPonytail);
+  var playerBraid = new THREE.Group();
+  for (var braidPart = 0; braidPart < 5; braidPart++) {
+    var braidBead = new THREE.Mesh(new THREE.SphereGeometry(0.105 - braidPart * 0.009, 12, 10), hairMat);
+    braidBead.position.set(0.29 + Math.sin(braidPart * 0.9) * 0.045, 2.03 - braidPart * 0.18, 0.25 + braidPart * 0.025);
+    playerBraid.add(braidBead);
+  }
+  playerBraid.visible = false; player.add(playerBraid);
 
   var leftArm = new THREE.Group(), rightArm = new THREE.Group();
   [-1, 1].forEach(function (side, index) {
@@ -753,7 +775,14 @@ window.startAdventure = function () {
     hairMat.color.setHex(appearance.hair);
     skinMat.color.setHex(appearance.skin || 0xd9b08f);
     eyesMat.color.setHex(appearance.eyes || 0x4b3022);
+    var selectedHairStyle = appearance.hairStyle || 'long';
+    hairBack.visible = selectedHairStyle === 'long';
+    hairSideL.visible = hairSideR.visible = selectedHairStyle === 'long' || selectedHairStyle === 'ponytail' || selectedHairStyle === 'braid';
+    playerPonytail.visible = selectedHairStyle === 'ponytail';
+    playerBraid.visible = selectedHairStyle === 'braid';
+    hairBack.visible = selectedHairStyle === 'long';
     document.querySelectorAll('[data-hair-style]').forEach(function (button) { button.classList.toggle('selected', button.dataset.hairStyle === (appearance.hairStyle || 'long')); });
+    document.querySelectorAll('[data-skin]').forEach(function (button) { button.classList.toggle('selected', Number(button.dataset.skin) === (appearance.skin || 0xd9b08f)); });
     document.querySelectorAll('[data-eyes]').forEach(function (button) { button.classList.toggle('selected', Number(button.dataset.eyes) === (appearance.eyes || 0x4b3022)); });
     hairBack.visible = (appearance.hairStyle || 'long') !== 'bob';
     hairSideL.visible = hairSideR.visible = (appearance.hairStyle || 'long') !== 'bob';
@@ -804,6 +833,9 @@ window.startAdventure = function () {
   });
   document.querySelectorAll('[data-hair-style]').forEach(function (button) {
     button.addEventListener('click', function () { appearance.hairStyle = button.dataset.hairStyle; applyAppearance(); });
+  });
+  document.querySelectorAll('[data-skin]').forEach(function (button) {
+    button.addEventListener('click', function () { appearance.skin = Number(button.dataset.skin); applyAppearance(); });
   });
   applyAppearance();
   player.position.set(0, 0, 25);
