@@ -146,7 +146,16 @@ window.startAdventure = function () {
   scene.background = new THREE.Color(0x8296aa);
   scene.fog = new THREE.Fog(0x8296aa, 55, 155);
   var camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
-  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  camera.position.set(0, 4, 33);
+  camera.lookAt(0, 1.4, 25);
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch (renderError) {
+    hint.textContent = 'Je browser kan de 3D-wereld niet starten. Probeer Chrome of Edge en zet hardwareversnelling aan.';
+    console.error('WebGL kon niet starten:', renderError);
+    return;
+  }
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
   renderer.shadowMap.enabled = true;
@@ -174,6 +183,8 @@ window.startAdventure = function () {
   }
   var stone = material(0x778391), roof = material(0x29384e), grass = material(0x526b58);
   var path = material(0xb4a68d), wood = material(0x674832), dark = material(0x26374d);
+  // Shared warm metal material for gallery rails and castle decorations.
+  var gold = material(0xc6ad72);
 
   function addBox(x, y, z, width, height, depth, mat) {
     var object = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
@@ -551,6 +562,7 @@ window.startAdventure = function () {
 
   function makeNpc(name, x, z, robeColor, hairColor, skinColor) {
     var group = new THREE.Group();
+    var npcArms = [], npcLegs = [];
     var skin = material(skinColor || 0xe0b899);
     var robe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.68, 1.62, 16), material(robeColor));
     robe.position.y = 1.13; group.add(robe);
@@ -579,16 +591,21 @@ window.startAdventure = function () {
       var hand = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), skin);
       hand.position.y = -0.82; arm.add(hand);
       group.add(arm);
+      npcArms.push(arm);
     });
     [-1, 1].forEach(function (side) {
+      var legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.23, 0.62, 0);
       var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.7, 10), material(0x252b37));
-      leg.position.set(side * 0.23, 0.3, 0); group.add(leg);
+      leg.position.y = -0.32; legGroup.add(leg);
       var boot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.42), material(0x171b22));
-      boot.position.set(side * 0.23, -0.08, -0.06); group.add(boot);
+      boot.position.set(0, -0.72, -0.06); legGroup.add(boot);
+      group.add(legGroup);
+      npcLegs.push(legGroup);
     });
     group.position.set(x, 0, z);
     scene.add(group);
-    return { name: name, group: group };
+    return { name: name, group: group, arms: npcArms, legs: npcLegs };
   }
   // Hair colours chosen to match the character descriptions.
   var hermine = makeNpc('Hermine', -5, -50, 0x6b426e, 0x563522);
@@ -835,11 +852,14 @@ window.startAdventure = function () {
         onGround = true;
       }
       player.rotation.y = yaw;
+      var isMoving = !!(forward || sideways);
       var runningCycle = performance.now() * (keys.shift ? 0.014 : 0.009);
-      leftArm.rotation.x = Math.sin(runningCycle) * (forward || sideways ? 0.42 : 0.08);
-      rightArm.rotation.x = -Math.sin(runningCycle) * (forward || sideways ? 0.42 : 0.08);
-      leftLeg.rotation.x = -Math.sin(runningCycle) * (forward || sideways ? 0.38 : 0);
-      rightLeg.rotation.x = Math.sin(runningCycle) * (forward || sideways ? 0.38 : 0);
+      leftArm.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.58 : 0.025);
+      rightArm.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.58 : 0.025);
+      leftLeg.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.52 : 0);
+      rightLeg.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.52 : 0);
+      player.position.y += isMoving ? Math.abs(Math.sin(runningCycle * 2)) * 0.025 : 0;
+      player.position.y = Math.max(0, player.position.y);
       var followDistance = 7.2;
       camera.position.set(
         player.position.x + Math.sin(yaw) * followDistance,
@@ -849,6 +869,16 @@ window.startAdventure = function () {
       camera.lookAt(player.position.x, player.position.y + 1.35, player.position.z);
       findNearest();
     }
+    // Give the other students a gentle stepping-in-place animation too.
+    var npcTime = performance.now() * 0.0025;
+    [hermine, ine, quinn, alma, tanne, juliette].forEach(function (npc, index) {
+      var step = npcTime + index * 0.85;
+      npc.arms[0].rotation.x = Math.sin(step) * 0.16;
+      npc.arms[1].rotation.x = -Math.sin(step) * 0.16;
+      npc.legs[0].rotation.x = -Math.sin(step) * 0.12;
+      npc.legs[1].rotation.x = Math.sin(step) * 0.12;
+      npc.group.position.y = Math.abs(Math.sin(step * 2)) * 0.025;
+    });
     renderer.render(scene, camera);
   }
   animate();
