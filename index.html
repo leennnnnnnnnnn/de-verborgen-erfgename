@@ -1388,34 +1388,56 @@ window.startAdventure = function () {
     var said = input.value.trim();
     if (!said) return;
     input.value = '';
-    var lower = said.toLowerCase();
-    var reply = 'Oké, ik snap wat je bedoelt.';
+    var lower = said.toLowerCase().replace(/[.,!?]+$/g, '').trim();
     var speaker = near && near.name ? near.name : 'Je gesprekspartner';
-    if (/kom je mee|ga je mee|mee naar mijn kamer|naar mijn kamer/.test(lower)) {
-      if (near && near.group && near !== hermine) {
+    var replies = {
+      Hermine: {greeting:'Dag! Fijn dat je er bent. Hoe gaat het met je?', mood:'Dat klinkt niet gemakkelijk. Wil je vertellen wat er gebeurd is?', good:'Wat fijn om te horen! Heb je vandaag al iets interessants ontdekt?', default:'Interessant. Vertel eens wat meer.'},
+      Ine: {greeting:'Hee! Hoe is het?', mood:'Oei, dat klinkt vervelend. Gaat het een beetje?', good:'Leuk! Ik heb er ook een goede dag van gemaakt.', default:'Echt? Vertel verder!'},
+      Quinn: {greeting:'Hallo! Alles goed?', mood:'Dat meen je niet. Wat is er gebeurd?', good:'Oh, fijn! Heb je al iets leuks gedaan?', default:'Hmm, daar had ik nog niet aan gedacht.'},
+      Alma: {greeting:'Hoi! Hoe gaat het met jou?', mood:'Dat is jammer. Wil je erover praten?', good:'Amai, fijn! Wat heb je gedaan?', default:'Ik luister. Wat bedoel je precies?'},
+      Tanne: {greeting:'Hey! Alles oké?', mood:'Oei. Zullen we even rustig bekijken wat er aan de hand is?', good:'Mooi zo! Dat klinkt als een geslaagde dag.', default:'Vertel, ik ben benieuwd.'},
+      Juliette: {greeting:'Hoi! Hoe gaat je dag?', mood:'Dat klinkt lastig. Is er iets gebeurd op school?', good:'Dat is fijn! Wat heb je allemaal gedaan?', default:'Interessant… daar wil ik meer over weten.'},
+      Irina: {greeting:'Wat kom je doen?', mood:'Je laat je wel snel uit je evenwicht brengen.', good:'Geniet er maar van zolang het duurt.', default:'Je woorden veranderen niets aan wat hier zal gebeuren.'}
+    };
+    var personality = replies[speaker] || {greeting:'Hallo! Hoe gaat het met je?',mood:'Dat klinkt niet fijn. Wil je er iets over vertellen?',good:'Wat fijn om te horen!',default:'Vertel eens wat meer.'};
+    var reply = personality.default;
+    if (/^(hoe gaat het|hoe is het|alles goed|hoe gaat het met je|hoe gaat het met jou)$/.test(lower)) {
+      reply = 'Met mij gaat het goed, dank je! En met jou?';
+    } else if (/^(goed|prima|super|heel goed|geweldig)$/.test(lower)) {
+      reply = 'Fijn om te horen! Wat ben je vandaag aan het doen?';
+    } else if (/^(slecht|niet goed|verdrietig|boos|moe|bang)$/.test(lower) || /ik voel me (slecht|verdrietig|boos|moe|bang)|ik ben (verdrietig|boos|moe|bang)/.test(lower)) {
+      reply = personality.mood;
+    } else if (/^(hoi|hey|hallo|dag)$/.test(lower)) {
+      reply = personality.greeting;
+    } else if (/kom je mee|ga je mee|mee naar mijn kamer|naar mijn kamer/.test(lower)) {
+      if (near && near.group && near !== hermine && near !== irina) {
         near.following = true;
         near.group.userData.following = true;
-        reply = 'Ja hoor! Ik kom met je mee. Zeg maar waar we naartoe gaan.';
+        reply = 'Ja hoor! Ik kom met je mee. Waar gaan we naartoe?';
       } else {
-        reply = 'Ik kan nu niet met je meelopen, maar ik heb je gehoord.';
+        reply = 'Ik kan nu niet met je meelopen.';
       }
     } else if (/wacht hier|blijf hier/.test(lower)) {
       if (near && near.group) { near.following = false; near.group.userData.following = false; }
-      reply = 'Is goed, ik wacht hier op je.';
-    } else if (/hoi|hey|hallo/.test(lower)) {
-      reply = 'Hey! Fijn je te zien.';
+      reply = 'Is goed, ik blijf hier wachten.';
     } else if (/bedankt|dank je/.test(lower)) {
       reply = 'Graag gedaan!';
-    } else if (/ik ga|tot straks|doei/.test(lower)) {
-      reply = 'Tot straks! Ik zie je later.';
-    } else if (/les|klas|lokaal/.test(lower)) {
-      reply = 'De lokalen liggen boven. Kijk goed rond, dan vind je ze.';
-    } else if (said.indexOf('?') >= 0) {
-      reply = 'Hmm, daar moet ik even over nadenken. Ik weet het niet zeker.';
     } else if (/sorry|oeps/.test(lower)) {
       reply = 'Geeft niet hoor.';
-    } else {
-      reply = 'Oké! Vertel gerust verder als je nog iets wilt zeggen.';
+    } else if (/tot straks|doei|ik ga weg/.test(lower)) {
+      reply = 'Tot straks! Veel plezier nog.';
+    } else if (/les|klas|lokaal/.test(lower)) {
+      reply = 'Het praktijklokaal is boven. Je kunt de trap aan de zijkant nemen.';
+    } else if (/wie ben jij|wat is je naam/.test(lower)) {
+      reply = speaker === 'Je gesprekspartner' ? 'Ik ben een leerling van deze school.' : 'Ik ben ' + speaker + '. Leuk je te ontmoeten!';
+    } else if (/wat doe je|waar ben je mee bezig/.test(lower)) {
+      reply = speaker === 'Hermine' ? 'Ik bereid mijn volgende les voor. Er is hier altijd wel iets te onderzoeken.' : 'Ik ben even aan het rondkijken. Er gebeurt hier altijd wel iets.';
+    } else if (/vind je .* leuk|leuk vind/.test(lower)) {
+      reply = 'Ja, er zijn hier heel wat bijzondere dingen te ontdekken.';
+    } else if (said.indexOf('?') >= 0) {
+      reply = 'Goede vraag. Ik weet het niet helemaal zeker, maar ik kan met je meedenken.';
+    } else if (/ik ben|ik voel|ik vind|ik hou van|ik houd van/.test(lower)) {
+      reply = personality.good;
     }
     showTalk(speaker, reply, [{ label: 'Verder', action: closeTalk }]);
   });
