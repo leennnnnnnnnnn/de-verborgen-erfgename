@@ -128,6 +128,7 @@ window.startAdventure = function () {
 
   window.addEventListener('game-start', function () {
     started = true;
+    document.getElementById('appearanceButton').style.display = 'block';
     if (!window.THREE) {
       hint.textContent = 'De 3D-engine is niet geladen. Controleer je internetverbinding en ververs de pagina.';
     } else {
