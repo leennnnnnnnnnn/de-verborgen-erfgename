@@ -1521,16 +1521,16 @@ window.startAdventure = function () {
     if (near) {
       hint.innerHTML = 'Druk op <b>E</b> om te praten of onderzoeken.';
     } else {
-      hint.innerHTML = 'Z Q S D = lopen · muis = kijken · spatie = springen · Shift = sprinten · E = praten · I = tas · J = dagboek';
+      hint.innerHTML = 'W A S D = lopen · muis = kijken · spatie = springen · Shift = sprinten · E = praten · I = tas · J = dagboek';
     }
   }
 
   function animate() {
     requestAnimationFrame(animate);
     if (started && !talking && !wardrobeOpen) {
-      var forward = (keys.z ? 1 : 0) - (keys.s ? 1 : 0);
-      var sideways = (keys.d ? 1 : 0) - (keys.q ? 1 : 0);
-      var speed = keys.shift ? 0.24 : 0.12;
+      var forward = (keys.w || keys.z ? 1 : 0) - (keys.s ? 1 : 0);
+      var sideways = (keys.d ? 1 : 0) - (keys.a || (keys.q && !duelActive) ? 1 : 0);
+      var speed = keys.shift ? 0.19 : 0.095;
       player.position.x += (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed;
       player.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed;
       player.position.x = Math.max(-48, Math.min(48, player.position.x));
@@ -1572,10 +1572,14 @@ window.startAdventure = function () {
         tone(footstepSide % 2 ? 48 : 56, .055, .018, 'sine');
       }
       var runningCycle = performance.now() * (keys.shift ? 0.014 : 0.009);
-      leftArm.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.58 : 0.025);
-      rightArm.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.58 : 0.025);
-      leftLeg.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.52 : 0);
-      rightLeg.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.52 : 0);
+      leftArm.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.72 : 0.035);
+      rightArm.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.72 : 0.035);
+      leftArm.rotation.z = isMoving ? Math.sin(runningCycle * 0.5) * 0.055 : 0;
+      rightArm.rotation.z = isMoving ? -Math.sin(runningCycle * 0.5) * 0.055 : 0;
+      leftLeg.rotation.x = -Math.sin(runningCycle) * (isMoving ? 0.62 : 0.015);
+      rightLeg.rotation.x = Math.sin(runningCycle) * (isMoving ? 0.62 : 0.015);
+      player.position.y += isMoving ? Math.abs(Math.sin(runningCycle * 2)) * (keys.shift ? 0.045 : 0.025) : Math.sin(performance.now() * 0.002) * 0.006;
+      player.rotation.z = isMoving ? Math.sin(runningCycle) * 0.025 : Math.sin(performance.now() * 0.0013) * 0.008;
       var followDistance = 7.2;
       camera.position.set(
         player.position.x + Math.sin(yaw) * followDistance,
@@ -1614,12 +1618,16 @@ window.startAdventure = function () {
       }
       npc.group.position.y = npcFloorY;
       if (!npc.seated) {
-        var swing = walking ? 0.48 : 0.025;
-        npc.arms[0].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * swing;
-        npc.arms[1].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * swing;
-        npc.legs[0].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
-        npc.legs[1].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
-        npc.group.position.y = npcFloorY + (walking ? 0 : Math.abs(Math.sin(step * 2)) * 0.012);
+        var swing = walking ? 0.62 : 0.035;
+        var gait = walking ? performance.now() * 0.009 : step;
+        npc.arms[0].rotation.x = Math.sin(gait) * swing;
+        npc.arms[1].rotation.x = -Math.sin(gait) * swing;
+        npc.arms[0].rotation.z = walking ? Math.sin(gait * 0.5) * 0.045 : 0;
+        npc.arms[1].rotation.z = walking ? -Math.sin(gait * 0.5) * 0.045 : 0;
+        npc.legs[0].rotation.x = -Math.sin(gait) * (walking ? 0.56 : 0.012);
+        npc.legs[1].rotation.x = Math.sin(gait) * (walking ? 0.56 : 0.012);
+        npc.group.rotation.z = walking ? Math.sin(gait) * 0.018 : Math.sin(step * 0.7) * 0.006;
+        npc.group.position.y = npcFloorY + (walking ? Math.abs(Math.sin(gait * 2)) * 0.028 : Math.abs(Math.sin(step * 2)) * 0.018);
       } else {
         npc.group.position.y = 5.475;
       }
