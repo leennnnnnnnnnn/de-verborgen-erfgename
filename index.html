@@ -945,15 +945,8 @@ window.startAdventure = function () {
   // The courtyard artwork is the actual outdoor game backdrop. The player and
   // students remain live 3D models above it; crossing the main gate restores
   // the fully modelled 3D castle interior.
-  var artActors = [player, hermine.group, ine.group, quinn.group, alma.group, tanne.group, juliette.group]
-    .concat(teachers.map(function (entry) { return entry.npc.group; }));
-  var exteriorWorldObjects = scene.children.filter(function (object) {
-    return !object.isLight && artActors.indexOf(object) === -1;
-  });
-  var photoCourtyardMode = true;
-  exteriorWorldObjects.forEach(function (object) { object.visible = false; });
-  courtyardArt.style.display = 'block';
-  scene.background = null;
+  // De volledige buitenplaats en de binnenruimtes blijven zichtbare 3D-onderdelen.
+  // Geen foto-achtergrond en geen omschakeling die de 3D-wereld verbergt.
 
   function closeTalk() {
     talking = false;
@@ -1276,16 +1269,7 @@ window.startAdventure = function () {
       player.position.z += (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed;
       player.position.x = Math.max(-48, Math.min(48, player.position.x));
       player.position.z = Math.max(-94, Math.min(45, player.position.z));
-      var shouldShowCourtyardArtwork = player.position.z > -34.5;
-      if (shouldShowCourtyardArtwork !== photoCourtyardMode) {
-        photoCourtyardMode = shouldShowCourtyardArtwork;
-        exteriorWorldObjects.forEach(function (object) { object.visible = !photoCourtyardMode; });
-        courtyardArt.style.display = photoCourtyardMode ? 'block' : 'none';
-        scene.background = photoCourtyardMode ? null : originalSceneBackground;
-        hint.textContent = photoCourtyardMode
-          ? 'Je bent terug op de binnenplaats. Ga naar de grote ingang om het kasteel binnen te gaan.'
-          : 'Je bent binnen! Verken de grote hal, zoek de lokalen en praat met je vrienden.';
-      }
+      // Je loopt door dezelfde zichtbare 3D-wereld van het plein naar binnen.
       // Walkable staircase ramps on both sides of the Great Hall.
       var stairX = Math.abs(Math.abs(player.position.x) - 14.2) < 3.0;
       var stairZ = player.position.z >= -73.8 && player.position.z <= -53.4;
