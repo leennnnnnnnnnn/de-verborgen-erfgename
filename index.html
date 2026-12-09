@@ -71,7 +71,7 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
   </div>
 </div>
 <div id="hud">
-  <div class="profile-pill"><div class="avatar-mark">A</div><div><div class="profile-name" id="playerDisplayName">Alyss</div><div class="profile-level">LEVEL <b id="level">1</b></div></div></div>
+  <div class="profile-pill"><div class="avatar-mark" id="playerAvatarMark">A</div><div><div class="profile-name" id="playerDisplayName">Alyss</div><div class="profile-level">LEVEL <b id="level">1</b></div></div></div>
   <div class="stats-pill"><span>✨ Krachten: <b id="powers">0 / 5</b></span><span>🎒 <b id="count">0</b></span></div>
 </div>
 <div id="questPanel"><div class="quest-symbol">✦</div><div><div class="quest-eyebrow">HOOFDOPDRACHT</div><b>Ontdek het kasteel</b><small>Zoek Hermine en ontdek de grote hal.</small></div></div>
@@ -108,6 +108,20 @@ input{padding:10px;border-radius:8px;border:1px solid #d7b86d;background:#17243a
     <button type="button" class="choice-chip" data-hair="0x17191e">Zwart</button>
     <button type="button" class="choice-chip" data-hair="0x9a5147">Koperrood</button>
   </div>
+  <h3>Ogen</h3>
+  <div class="wardrobe-row">
+    <button type="button" class="choice-chip" data-eyes="0x4b3022">Bruin</button>
+    <button type="button" class="choice-chip" data-eyes="0x426b62">Groen</button>
+    <button type="button" class="choice-chip" data-eyes="0x557c9c">Blauw</button>
+    <button type="button" class="choice-chip" data-eyes="0x8b7044">Hazel</button>
+  </div>
+  <h3>Haarstijl</h3>
+  <div class="wardrobe-row">
+    <button type="button" class="choice-chip" data-hair-style="long">Lang haar</button>
+    <button type="button" class="choice-chip" data-hair-style="ponytail">Paardenstaart</button>
+    <button type="button" class="choice-chip" data-hair-style="braid">Vlecht</button>
+    <button type="button" class="choice-chip" data-hair-style="bob">Kort kapsel</button>
+  </div>
   <h3>Outfitstijl</h3>
   <div class="wardrobe-row">
     <button type="button" class="choice-chip" data-style="school">Schooluniform</button>
@@ -130,6 +144,7 @@ window.startAdventure = function () {
   if (!chosenName) chosenName = 'Alyss';
   try { localStorage.setItem('hidden-heir-player-name', chosenName); } catch (e) {}
   document.getElementById('playerDisplayName').textContent = chosenName;
+  document.getElementById('playerAvatarMark').textContent = chosenName.charAt(0).toUpperCase();
   document.getElementById('intro').style.display = 'none';
   window.dispatchEvent(new Event('game-start'));
 };
@@ -677,10 +692,20 @@ window.startAdventure = function () {
   nose.scale.set(0.72, 0.85, 1.1); nose.position.set(0, 2.23, -0.35); player.add(nose);
   var eyesMat = material(0x29221e), browMat = material(0x4a3328);
   [-0.13, 0.13].forEach(function (eyeX) {
-    var eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), eyesMat);
-    eye.position.set(eyeX, 2.32, -0.326); player.add(eye);
-    var brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.025), browMat);
-    brow.position.set(eyeX, 2.4, -0.32); player.add(brow);
+    var eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), material(0xf4eee4));
+    eyeWhite.scale.set(1, 0.78, 0.55); eyeWhite.position.set(eyeX, 2.32, -0.337); player.add(eyeWhite);
+    var iris = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 10), material(0x4b3022));
+    iris.position.set(eyeX, 2.32, -0.374); player.add(iris);
+    var pupil = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), eyesMat);
+    pupil.position.set(eyeX, 2.32, -0.397); player.add(pupil);
+    var brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.09, 3, 6), browMat);
+    brow.position.set(eyeX, 2.405, -0.34); brow.rotation.z = eyeX < 0 ? -0.08 : 0.08; player.add(brow);
+  });
+  var mouth = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.018, 0.025), material(0x965b54));
+  mouth.position.set(0, 2.12, -0.351); player.add(mouth);
+  [-1,1].forEach(function(side){
+    var ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), skinMat);
+    ear.scale.set(0.55,0.9,0.5); ear.position.set(side*0.355,2.25,0.005); player.add(ear);
   });
   var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.39, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
   hairCap.position.set(0, 2.41, 0.015); player.add(hairCap);
@@ -717,7 +742,7 @@ window.startAdventure = function () {
     player.add(legGroup);
   });
 
-  var appearance = { robe: 0x263957, hair: 0x4a2d22, style: 'school' };
+  var appearance = { robe: 0x263957, hair: 0x4a2d22, style: 'school', eyes: 0x4b3022, hairStyle: 'long' };
   try {
     var savedAppearance = JSON.parse(localStorage.getItem('hidden-heir-appearance') || 'null');
     if (savedAppearance) appearance = savedAppearance;
@@ -726,6 +751,12 @@ window.startAdventure = function () {
     robeMat.color.setHex(appearance.robe);
     robeLight.color.setHex(appearance.robe === 0x263957 ? 0x415779 : appearance.robe);
     hairMat.color.setHex(appearance.hair);
+    skinMat.color.setHex(appearance.skin || 0xd9b08f);
+    eyesMat.color.setHex(appearance.eyes || 0x4b3022);
+    document.querySelectorAll('[data-hair-style]').forEach(function (button) { button.classList.toggle('selected', button.dataset.hairStyle === (appearance.hairStyle || 'long')); });
+    document.querySelectorAll('[data-eyes]').forEach(function (button) { button.classList.toggle('selected', Number(button.dataset.eyes) === (appearance.eyes || 0x4b3022)); });
+    hairBack.visible = (appearance.hairStyle || 'long') !== 'bob';
+    hairSideL.visible = hairSideR.visible = (appearance.hairStyle || 'long') !== 'bob';
     hood.visible = appearance.style === 'traveller';
     furCollar.visible = appearance.style === 'winter';
     shoulderCape.visible = appearance.style !== 'school';
@@ -767,6 +798,12 @@ window.startAdventure = function () {
   });
   document.querySelectorAll('[data-style]').forEach(function (button) {
     button.addEventListener('click', function () { appearance.style = button.dataset.style; applyAppearance(); });
+  });
+  document.querySelectorAll('[data-eyes]').forEach(function (button) {
+    button.addEventListener('click', function () { appearance.eyes = Number(button.dataset.eyes); applyAppearance(); });
+  });
+  document.querySelectorAll('[data-hair-style]').forEach(function (button) {
+    button.addEventListener('click', function () { appearance.hairStyle = button.dataset.hairStyle; applyAppearance(); });
   });
   applyAppearance();
   player.position.set(0, 0, 25);
