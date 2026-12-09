@@ -924,12 +924,23 @@ window.startAdventure = function () {
           walking = true;
         }
       }
+      var npcStairX = Math.abs(Math.abs(npc.group.position.x) - 14.2) < 3.1;
+      var npcStairZ = npc.group.position.z >= -74.2 && npc.group.position.z <= -52.5;
+      var npcFloorY = 0;
+      if (npcStairX && npcStairZ) {
+        var npcStairIndex = Math.max(0, Math.min(11, Math.floor((npc.group.position.z + 73.8) / 1.7)));
+        npcFloorY = (npcStairIndex + 1) * 0.39;
+      } else if (Math.abs(npc.group.position.x) > 11.3 && Math.abs(npc.group.position.x) < 19.8 &&
+                 npc.group.position.z > -86 && npc.group.position.z < -40) {
+        npcFloorY = 5.2;
+      }
+      npc.group.position.y = npcFloorY;
       var swing = walking ? 0.48 : 0.025;
       npc.arms[0].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * swing;
       npc.arms[1].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * swing;
       npc.legs[0].rotation.x = -Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
       npc.legs[1].rotation.x = Math.sin(walking ? performance.now() * 0.009 : step) * (walking ? 0.42 : 0.02);
-      npc.group.position.y = walking ? 0 : Math.abs(Math.sin(step * 2)) * 0.012;
+      npc.group.position.y = npcFloorY + (walking ? 0 : Math.abs(Math.sin(step * 2)) * 0.012);
     });
     renderer.render(scene, camera);
   }
