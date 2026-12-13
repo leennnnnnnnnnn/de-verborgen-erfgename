@@ -1,115 +1,102 @@
 <!doctype html>
 <html lang="nl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>De verborgen erfgename — 3D avontuur</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>De verborgen erfgename — nieuwe versie</title>
 <style>
-:root{--gold:#e8c879;--glass:rgba(12,18,34,.88);--line:rgba(232,200,121,.55)}
-*{box-sizing:border-box}body{margin:0;background:#080e1c;color:#f5f0e5;font-family:Georgia,serif;overflow:hidden}
-#game{position:fixed;inset:0}canvas{display:block}
-#top{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
-.pill{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:9px 13px;backdrop-filter:blur(8px);font-size:14px}
-#cross{position:fixed;left:50%;top:50%;width:9px;height:9px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%);opacity:.7;pointer-events:none}
-#hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);padding:10px 16px;border-radius:12px;text-align:center;max-width:90%;font-size:14px}
-.panel{position:fixed;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 40px #0008;backdrop-filter:blur(12px)}
-#intro{inset:0;display:grid;place-items:center;background:linear-gradient(#07101bd9,#07101beF),radial-gradient(circle at 50% 30%,#384d70,#080e1c);z-index:5}
-#intro .card{max-width:650px;margin:20px;text-align:center;padding:30px;border:1px solid var(--line);border-radius:22px;background:#101a2beF}
-h1{font-size:clamp(30px,5vw,52px);color:var(--gold);margin:8px 0 12px}h2{color:var(--gold);margin-top:0}
-button{background:#d9b96f;color:#172033;border:0;border-radius:10px;padding:11px 16px;font-weight:bold;font-size:15px;cursor:pointer;margin:5px}
-button:hover{background:#f2d995}button:active{transform:scale(.98)}button.secondary{background:#293650;color:#fff;border:1px solid var(--line)}
-#dialogue{left:50%;bottom:75px;transform:translateX(-50%);width:min(720px,94vw);display:none;z-index:3}
-#dialogue p{line-height:1.5}#choices{display:flex;flex-wrap:wrap;gap:6px}
-#inventory{right:18px;top:76px;width:min(330px,90vw);display:none;z-index:4}
-#journal{left:18px;top:76px;width:min(360px,90vw);display:none;z-index:4}
-#freeTalk{display:flex;gap:7px;margin-top:12px}#freeTalk input{min-width:0;flex:1;background:#10192a;color:white;border:1px solid var(--line);border-radius:9px;padding:10px}
-.small{font-size:13px;color:#d4d8e2;line-height:1.45}.gold{color:var(--gold)}
-@media(max-width:600px){#top{flex-direction:column;align-items:flex-start}#hint{font-size:12px}#dialogue{bottom:65px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#fff;font-family:Georgia,serif}
+canvas{display:block;width:100%;height:100%}button,input{font:inherit}button{border:1px solid #d9bd79;background:#d9bd79;color:#172033;padding:11px 17px;border-radius:9px;font-weight:bold;cursor:pointer}button:hover{background:#f0d99e}
+#intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(120deg,#07101beF,#172b43d9);padding:20px}
+.panel{max-width:680px;width:100%;padding:28px;border:1px solid #d9bd79;border-radius:18px;background:#111d2aee;box-shadow:0 20px 70px #0009;text-align:center}
+h1{font-size:clamp(30px,5vw,54px);color:#e8ce8e;margin:8px 0}p{line-height:1.55;color:#e3e7ed}.muted{color:#b9c3cf;font-size:14px}
+#name{background:#0b1420;border:1px solid #9a895f;color:white;padding:11px;border-radius:8px;width:min(280px,100%);margin:8px}
+#hud{position:fixed;z-index:2;top:12px;left:12px;right:12px;display:none;justify-content:space-between;gap:8px;pointer-events:none;flex-wrap:wrap}
+.pill{background:#101a2be8;border:1px solid #bca66e;border-radius:10px;padding:9px 12px;font-size:14px}
+#hint{position:fixed;z-index:2;bottom:14px;left:50%;transform:translateX(-50%);background:#101a2beF;border:1px solid #bca66e;border-radius:12px;padding:10px 15px;text-align:center;max-width:95vw;font-size:13px;white-space:nowrap}
+#dialog{display:none;position:fixed;z-index:4;bottom:66px;left:50%;transform:translateX(-50%);width:min(560px,94vw);background:#101a2bf5;border:1px solid #d9bd79;border-radius:15px;padding:18px;box-shadow:0 15px 50px #0009}
+#dialog h2{color:#e8ce8e;margin:0 0 7px}#dialog p{margin:5px 0 13px}#answers{display:flex;gap:8px;flex-wrap:wrap}
+#toast{position:fixed;z-index:3;top:76px;left:50%;transform:translateX(-50%);background:#101a2bf0;border:1px solid #bca66e;border-radius:10px;padding:10px 16px;display:none}
+@media(max-width:600px){#hint{white-space:normal;width:95vw}#hud{font-size:12px}.pill{font-size:12px}}
 </style>
 </head>
 <body>
-<div id="game"></div>
-<div id="top"><div class="pill">🏰 <b>De verborgen erfgename</b> · Level <span id="level">1</span></div><div class="pill">✨ Magie ontdekt: <b id="magic">0 / 5</b>　🎒 <span id="itemsCount">0</span> voorwerpen</div></div>
-<div id="cross"></div><div id="hint">Klik op <b>Start avontuur</b> om te beginnen</div>
-<div id="intro"><div class="card"><div class="gold">EEN 3D-MAGISCH AVONTUUR</div><h1>De verborgen erfgename</h1><p>Je bent veertien en begint aan een nieuw schooljaar op een geheimzinnige kostschool. Iedereen lijkt een gave te hebben… behalve jij. Tenminste, dat denkt iedereen.</p><p class="small">Verken de binnenplaats, praat met Hermine en ontdek wat er achter de oude schoolmuren verborgen zit.</p><button id="start">START AVONTUUR ✨</button><p class="small">Besturing: Z = vooruit · S = achteruit · Q = links · D = rechts · muis = kijken · spatie = springen · Shift = sprinten · E = praten / onderzoeken · I = inventaris · J = dagboek</p></div></div>
-<div id="dialogue" class="panel"><h2 id="speaker">Hermine</h2><p id="line"></p><div id="choices"></div><div id="freeTalk"><input id="say" placeholder="Typ zelf wat je wilt zeggen…"><button id="send">Zeg</button></div></div>
-<div id="inventory" class="panel"><h2>🎒 Inventaris</h2><div id="items">Je tas is nog leeg.</div><p class="small">Druk op I om te sluiten.</p></div>
-<div id="journal" class="panel"><h2>📖 Schooldagboek</h2><p id="journalText">Level 1 — Aankomst. Je bent net aangekomen op de kostschool. Verken de binnenplaats en zoek Hermine.</p><p class="small">Druk op J om te sluiten.</p></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<div id="intro"><div class="panel">
+<div class="muted">EEN NIEUW BEGIN · 3D-AVONTUUR</div><h1>De verborgen erfgename</h1>
+<p>Welkom op Freinet Middenschool. Een oud kasteel, een geheim dat niemand kent en krachten die langzaam wakker worden.</p>
+<p>Je speelt Luna. Kies je naam voor dit avontuur:</p><input id="name" maxlength="18" value="Luna" aria-label="Naam"><br>
+<button id="start">Begin het avontuur</button>
+<p class="muted">Besturing: W vooruit · S achteruit · Q links · D rechts · muis slepen om rond te kijken · E praten of onderzoeken · A schild</p>
+</div></div>
+<div id="hud"><div class="pill" id="playerLabel">Luna · Freinet Middenschool</div><div class="pill">✦ Eerste dag · De binnenplaats</div></div>
+<div id="hint">W S Q D = lopen · muis slepen = kijken · E = praten/onderzoeken · A = schild</div>
+<div id="dialog"><h2 id="dtitle"></h2><p id="dtext"></p><div id="answers"></div></div><div id="toast"></div>
+<script src="./three.min.js"></script>
 <script>
 (()=>{
-const mount=document.getElementById('game'),hint=document.getElementById('hint');
-document.getElementById('start').onclick=()=>{
-  document.getElementById('intro').style.display='none';
-  if(!window.THREE){
-    hint.textContent='De 3D-engine is niet geladen. Controleer je internetverbinding en open het spel opnieuw; de game heeft Three.js nodig.';
-    document.getElementById('intro').style.display='grid';
-    return;
-  }
-  started=true;
-  hint.textContent='Verken de binnenplaats. Zoek Hermine (bij de ingang) en druk op E.';
-  updateJournal('Level 1 — Aankomst. Zoek Hermine op de binnenplaats en ontdek waarom ze jou wil spreken.');
-};
-if(!window.THREE){hint.textContent='Klik op START AVONTUUR om te beginnen. De 3D-wereld heeft een internetverbinding nodig om te laden.';return;}
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db6c9);scene.fog=new THREE.Fog(0x9db6c9,32,105);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdcecff,0x35402f,2));
-const sun=new THREE.DirectionalLight(0xffe6bc,2.1);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-const mat=(c,rough=.85,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
-const stone=mat(0x778391),darkStone=mat(0x465568),roof=mat(0x29384e),grass=mat(0x526b58),pathmat=mat(0xb4a68d),gold=mat(0xd7b45f,.4,.45),wood=mat(0x674832),blue=mat(0x526d9c),ice=mat(0x8feaff,.25,.25);
-function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
-function tower(x,z,h=15){let base=new THREE.Mesh(new THREE.CylinderGeometry(3,3.5,h,8),stone);base.position.set(x,h/2,z);base.castShadow=true;scene.add(base);let r=new THREE.Mesh(new THREE.ConeGeometry(4,5,8),roof);r.position.set(x,h+2.5,z);r.castShadow=true;scene.add(r);box(x,h*.48,z+3.01,1.3,3,.18,darkStone);return base;}
-/* courtyard */
-box(0,-.55,0,110,1,100,grass);
-box(0,-.03,7,9,.12,78,pathmat);box(0,-.02,-20,42,.12,7,pathmat);
-/* school facade */
-box(0,7,-39,48,14,5,stone);box(0,15,-39,52,2,7,darkStone);
-for(let x=-20;x<=20;x+=10){box(x,4.2,-36.35,3.4,8,.35,darkStone);box(x,4,-36.12,2.4,5,.2,mat(0x26374d));}
-for(let x=-21;x<=21;x+=14)tower(x,-39,17);
-let mainRoof=new THREE.Mesh(new THREE.ConeGeometry(13,9,4),roof);mainRoof.position.set(0,20,-39);mainRoof.rotation.y=Math.PI/4;scene.add(mainRoof);
-box(0,1.7,-35.8,5,3.4,.4,wood);box(0,1.8,-35.55,2.5,3,.18,gold);
-/* side buildings */
-for(let z=-20;z<=18;z+=19){box(-29,5,z,10,10,12,stone);tower(-29,z,13);box(29,5,z,10,10,12,stone);tower(29,z,13)}
-/* trees */
-for(let i=0;i<34;i++){let x=(Math.sin(i*9.3)*43),z=(Math.cos(i*4.7)*37);if(Math.abs(x)<7&&z>-30)continue;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,3,7),wood);trunk.position.set(x,1.5,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,7),mat(i%2?0x345944:0x496b4d));crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown)}
-/* lamps */
-for(let z=-25;z<30;z+=12){for(let x of [-7,7]){let p=new THREE.Group();p.position.set(x,0,z);let pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,3,8),darkStone);pole.position.y=1.5;p.add(pole);let orb=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),new THREE.MeshBasicMaterial({color:0xffdf8b}));orb.position.y=3.2;p.add(orb);scene.add(p);}}
-/* fountain */
-let f=new THREE.Mesh(new THREE.CylinderGeometry(4,4.5,.7,24),darkStone);f.position.set(0,.35,18);scene.add(f);let water=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.6,.18,24),new THREE.MeshStandardMaterial({color:0x6abbd1,metalness:.4,roughness:.2}));water.position.set(0,.8,18);scene.add(water);let sp=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,3,10),stone);sp.position.set(0,2,18);scene.add(sp);
-/* player */
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,4,8),mat(0x263b58));body.position.y=1.05;player.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),mat(0xd9b08f));head.position.y=2;player.add(head);player.position.set(0,0,18);scene.add(player);
-camera.position.set(0,2.2,0);let yaw=0,pitch=0;let started=false,locked=false,near=null,dialogueOpen=false,level=1,magic=0;let jumpVelocity=0,onGround=true;let items=[];let flags={met:false,book:false,secret:false};
+'use strict';
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('intro').querySelector('p').textContent='De 3D-bibliotheek kon niet geladen worden. Vernieuw de pagina of probeer later opnieuw.';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4c5);scene.fog=new THREE.Fog(0x9bb4c5,45,125);
+const camera=new THREE.PerspectiveCamera( sixty(),innerWidth/innerHeight,.1,220);
+function sixty(){return 62}
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x59604f,2.1));
+const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-25,42,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+const mats={stone:new THREE.MeshStandardMaterial({color:0x777e84,roughness:.92}),light:new THREE.MeshStandardMaterial({color:0xb1aaa0,roughness:.9}),roof:new THREE.MeshStandardMaterial({color:0x35485d,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x202c3b}),gold:new THREE.MeshStandardMaterial({color:0xc9a75f,metalness:.45,roughness:.45}),grass:new THREE.MeshStandardMaterial({color:0x50684c,roughness:1}),path:new THREE.MeshStandardMaterial({color:0x777b79,roughness:1}),glass:new THREE.MeshStandardMaterial({color:0x8db6ce,emissive:0x24465e,roughness:.25}),wood:new THREE.MeshStandardMaterial({color:0x553b2d,roughness:.85})};
+function box(w,h,d,mat,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
+function cylinder(rt,rb,h,mat,x,y,z,group=scene,n=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
+function roof(x,z,y=13,r=5,h=9){const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);const cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,4),mats.roof);cone.rotation.y=Math.PI/4;cone.castShadow=true;g.add(cone);cylinder(r*.78,r*.78,.35,mats.gold,0,-h/2,0,g,8);return g}
+function tower(x,z,height=20){cylinder(3.6,4.2,height,mats.stone,x,height/2,z,scene,12);cylinder(3.9,3.9,.55,mats.light,x,height*.72,z,scene,12);roof(x,z,height+4,5.1,9);for(let y=5;y<height-2;y+=4){const win=box(.75,1.8,.22,mats.glass,x,y,z+3.57);win.rotation.y=0;}}
+function windowWall(x,y,z,w=2,h=3,rot=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);box(w+.6,h+.6,.3,mats.dark,0,0,0,g);box(w,h,.34,mats.glass,0,0,.03,g);box(.16,h+.2,.42,mats.gold,0,0,.24,g);box(w+.2,.16,.42,mats.gold,0,0,.24,g);box(.14,h+.2,.42,mats.gold,-w/2,0,.24,g);box(.14,h+.2,.42,mats.gold,w/2,0,.24,g);box(w+.2,.16,.42,mats.gold,0,h/2,.24,g);box(w+.2,.16,.42,mats.gold,0,-h/2,.24,g)}
+// Ground and courtyard
+box(150,.8,150,mats.grass,0,-.55,0);box(38,.18,66,mats.path,0,-.05,-5);
+for(let i=-3;i<=3;i++){for(let j=0;j<7;j++){box(5.2,.08,4.6,new THREE.MeshStandardMaterial({color:(i+j)%2?0x858784:0x777c7d}),i*5.4,.07,-20+j*6)}}
+for(let s of [-1,1]){box(24,16,8,mats.stone,s*22,8,-17);box(24,1,8,mats.light,s*22,16.3,-17);for(let i=0;i<4;i++)windowWall(s*22+i*5-7.5,9,-12.88,1.6,3);tower(s*31,-18,22);box(12,11,8,mats.stone,s*31,5.5,-1);roof(s*31,-1,13,7,10)}
+// Main castle facade
+box(44,20,10,mats.stone,0,10,-49);box(48,1,11,mats.light,0,20.2,-49);box(14,24,12,mats.light,0,12,-49);
+box(5,9,.5,mats.dark,0,4.5,-42.7);box(3.7,7,.25,mats.wood,0,4.2,-42.35);
+for(let x of [-17,-10,10,17]){windowWall(x,12,-43.8,2,4);box(.6,21,.7,mats.light,x,10,-43.6)}
+for(let x of [-22,22])tower(x,-48,25);
+box(18,9,10,mats.stone,0,24,-49);roof(0,-49,31,11,13);tower(-9,-54,19);tower(9,-54,19);
+// archway entrance columns and banners
+for(let x of [-5.8,5.8]){cylinder(.65,.85,11,mats.light,x,5.5,-42.3,scene,12);cylinder(.95,.95,.6,mats.gold,x,10.8,-42.3,scene,12)}
+for(let x of [-12,12]){box(2.2,5,.25,new THREE.MeshStandardMaterial({color:0x4b294f}),x,12,-43);box(.14,5.1,.35,mats.gold,x,12,-42.8)}
+// fountain
+cylinder(4.5,4.8,.65,mats.light,-12,.35,1,scene,12);cylinder(3.5,3.5,.4,mats.path,-12,.8,1,scene,12);cylinder(.45,.7,3,mats.gold,-12,2.2,1,scene,10);const water=new THREE.Mesh(new THREE.CircleGeometry(3.4,32),new THREE.MeshStandardMaterial({color:0x4d9fb5,metalness:.35,roughness:.2}));water.rotation.x=-Math.PI/2;water.position.set(-12,1.03,1);scene.add(water);
+for(let i=0;i<10;i++){const a=i*Math.PI/5;const x=Math.cos(a)*25,z=Math.sin(a)*24-5;box(.8,5,.8,mats.light,x,2.5,z);cylinder(.75,.75,.3,mats.gold,x,5.15,z,scene,8)}
+// Trees
+function tree(x,z){cylinder(.35,.5,4,mats.wood,x,2,z,scene,7);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.5,1),new THREE.MeshStandardMaterial({color:0x3e644c,roughness:1}));crown.position.set(x,5,z);crown.castShadow=true;scene.add(crown)}
+for(let x of [-39,-34,34,39])for(let z of [-32,-12,9,26])tree(x,z);
+// Character model builder
+function character(name,hair,robe,skin=0xe0b28f){const g=new THREE.Group();const skinM=new THREE.MeshStandardMaterial({color:skin,roughness:.85}),hairM=new THREE.MeshStandardMaterial({color:hair,roughness:1}),robeM=new THREE.MeshStandardMaterial({color:robe,roughness:.9}),black=new THREE.MeshStandardMaterial({color:0x171b22});const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,4,8),robeM);torso.position.y=1.55;torso.castShadow=true;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.39,16,12),skinM);head.position.y=2.55;head.castShadow=true;g.add(head);const cap=new THREE.Mesh(new THREE.SphereGeometry(.405,16,8,0,Math.PI*2,0,Math.PI*.56),hairM);cap.position.y=2.65;g.add(cap);for(let side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),black);eye.position.set(side*.14,2.58,.345);g.add(eye);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.72,3,7),robeM);arm.position.set(side*.57,1.6,0);arm.rotation.z=side*-.13;g.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.7,3,7),new THREE.MeshStandardMaterial({color:0x293342}));leg.position.set(side*.23,.53,0);g.add(leg);const boot=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.48),black);boot.position.set(side*.23,.12,.1);g.add(boot)}g.userData={name,baseY:0};return g}
+const player=character('Luna',0x60402f,0x263e5c);scene.add(player);player.position.set(0,0,16);
 const npcs=[];
-function npc(name,x,z,color,role){let g=new THREE.Group();let robe=new THREE.Mesh(new THREE.CapsuleGeometry(.58,.95,4,8),mat(color));robe.position.y=1.05;g.add(robe);let h=new THREE.Mesh(new THREE.SphereGeometry(.4,12,10),mat(0xe0b899));h.position.y=2;g.add(h);g.position.set(x,0,z);scene.add(g);npcs.push({name,group:g,role});}
-npc('Hermine',-5,1,0x6b426e,'teacher');npc('Ine',7,-4,0x527d75,'friend');npc('Quinn',-10,-9,0x765d9d,'friend');
-const objects=[{name:'Oude spreukenboek',x:10,z:13,kind:'book'},{name:'Glanzende blauwe steen',x:-13,z:-14,kind:'crystal'},{name:'Vreemde schoolbrief',x:4,z:-28,kind:'letter'}];
-for(const o of objects){let m;if(o.kind==='book'){m=box(o.x,.55,o.z,1.2,.25,.9,wood);let pages=box(o.x,.7,o.z,.95,.08,.72,mat(0xe8dfc7));}else if(o.kind==='crystal'){m=new THREE.Mesh(new THREE.OctahedronGeometry(1.05),ice);m.position.set(o.x,1.4,o.z);scene.add(m)}else{m=box(o.x,.25,o.z,1.1,.08,.8,mat(0xe9dfc5));}}
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(!started)return;if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='i')toggle('inventory');if(e.key.toLowerCase()==='j')toggle('journal');});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-renderer.domElement.addEventListener('click',()=>{if(started&&!dialogueOpen)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
-document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.1,Math.min(1.1,pitch));}});
-function toggle(id){let el=document.getElementById(id);el.style.display=el.style.display==='block'?'none':'block'}
-function say(speaker,text,choices=[]){dialogueOpen=true;document.exitPointerLock?.();document.getElementById('speaker').textContent=speaker;document.getElementById('line').textContent=text;let c=document.getElementById('choices');c.innerHTML='';choices.forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();};c.appendChild(b)});document.getElementById('dialogue').style.display='block';}
-function closeTalk(){dialogueOpen=false;document.getElementById('dialogue').style.display='none';}
-function addItem(n){if(!items.includes(n))items.push(n);document.getElementById('itemsCount').textContent=items.length;document.getElementById('items').innerHTML=items.map(x=>'✨ '+x).join('<br>');}
-function updateJournal(t){document.getElementById('journalText').textContent=t;}
-function interact(){if(!near){hint.textContent='Er is niets dichtbij. Verken de binnenplaats.';return;}
-if(near.name==='Hermine'){if(!flags.met){flags.met=true;say('Hermine','Daar ben je! Welkom op school. Ik ben Hermine. In mijn lessen leer je niet alleen theorie. Je leert vooral hoe je jezelf beschermt. En onthoud: over magie spreken we hier voorzichtig.',[['Waarom is magie verboden?',()=>say('Hermine','De wet zegt dat niemand zijn krachten mag gebruiken. Maar jezelf verdedigen is iets anders. We oefenen alleen heel discreet.',[['Ik zal voorzichtig zijn.',()=>{closeTalk();updateJournal('Hermine heeft je welkom geheten. Ze lijkt meer te weten dan ze vertelt. Zoek het oude spreukenboek.');hint.textContent='Zoek het oude spreukenboek bij de fontein.';}],['Weet u iets over mijn krachten?',()=>say('Hermine','Soms zijn de sterkste krachten zo goed verborgen dat zelfs hun eigenaar ze niet voelt.',[['Ik ga het ontdekken.',()=>{closeTalk();}]] )]])]])}
-else if(!flags.secret){say('Hermine','Ik heb het gevoel dat er iets bijzonders aan jou is. Maar we hebben bewijs nodig. Zoek de blauwe steen en het oude boek. Breng ze naar mij.',[['Ik ga zoeken.',()=>{closeTalk();hint.textContent='Zoek het boek en de blauwe steen. Gebruik E om ze op te rapen.';}],['Waarom helpt u mij?',()=>say('Hermine','Omdat sommige leerlingen een beetje extra bescherming nodig hebben. En omdat ik je vertrouw.',[['Dank u.',()=>closeTalk()]])]])}
-else{say('Hermine','Die steen reageert op jou… Dat kan geen toeval zijn. We moeten dit verder onderzoeken, maar niet hier. Irina heeft spionnen.',[['Wie is Irina?',()=>say('Hermine','De IJskoningin. Ze wil iedere gave voor zichzelf. Laat haar nooit ontdekken wat jij kunt.',[['Ik zal opletten.',()=>closeTalk()]])],['Ik ben er klaar voor.',()=>{level=2;document.getElementById('level').textContent=2;closeTalk();hint.textContent='Level 2 ontgrendeld! Ga met Hermine mee naar de volgende les.';updateJournal('Level 2 — De eerste les. Hermine heeft bevestigd dat Irina naar jou op zoek kan gaan. Je avontuur gaat verder…');}]]);}}
-else if(near.name==='Ine'||near.name==='Quinn'){say(near.name,near.name==='Ine'?'Hé! Jij bent nieuw, toch? Ik zit al even op deze school. De kamers worden blijkbaar gekozen op basis van je persoonlijkheid. Benieuwd waar jij terechtkomt!':'Ik heb gehoord dat er vreemde dingen gebeuren in de oude gang. Maar misschien zijn het gewoon verhalen…', [['Wat weet je over de school?',()=>say(near.name,'Er zijn plekken waar leerlingen niet mogen komen. Dat maakt ze natuurlijk extra interessant.',[['Misschien kijken we later.',()=>closeTalk()]])],['Tot straks!',()=>closeTalk()] ]);}
-else{let o=near;if(o.kind==='book'&&!flags.book){flags.book=true;addItem('Oude spreukenboek');magic++;document.getElementById('magic').textContent=magic+' / 5';say('Je vond iets','Het boek voelt warm aan zodra je het aanraakt. Op de eerste bladzijde verschijnt jouw naam…', [['Naar Hermine brengen',()=>{closeTalk();checkItems();}],['In mijn tas bewaren',()=>{closeTalk();hint.textContent='Je hebt het boek gevonden. Zoek nu de blauwe steen.';}]]);}
-else if(o.kind==='crystal'&&!flags.secret){addItem('Blauwe kristalsteen');magic++;document.getElementById('magic').textContent=magic+' / 5';flags.secret=true;say('Een geheimzinnig licht','De steen licht op zodra je hem aanraakt. Heel even verschijnt er een gouden gloed rond je hand. Je voelt een kracht die je niet kunt verklaren.',[['Wat gebeurt er?',()=>{closeTalk();checkItems();}],['Ik bewaar de steen.',()=>{closeTalk();checkItems();}]]);}
-else if(o.kind==='letter'){addItem('Brief van de directie');say('Brief','“Welkom. Je kamer is toegewezen. Volg de lichtjes naar de slaapzaal na je eerste les.” Onderaan staat een onbekend ijskoud symbool.',[['Bewaren',()=>closeTalk()] ]);}
-else say('Voorwerp','Je hebt dit al onderzocht.');}
-}
-function checkItems(){if(flags.book&&flags.secret){hint.textContent='Je hebt beide voorwerpen. Zoek Hermine en praat met haar.';updateJournal('Je hebt het oude spreukenboek en de blauwe kristalsteen gevonden. De steen reageerde op jou. Hermine moet dit zien.');}}
-function nearest(){near=null;let best=3.5;for(const n of npcs){let d=player.position.distanceTo(n.group.position);if(d<best){best=d;near=n;}}for(const o of objects){let d=Math.hypot(player.position.x-o.x,player.position.z-o.z);if(d<best){best=d;near=o;}}if(near)hint.innerHTML='Druk op <b>E</b> om te praten / onderzoeken';else hint.innerHTML='<b>Z Q S D</b> lopen · muis kijken · <b>spatie</b> springen · <b>Shift</b> sprinten · <b>E</b> praten / onderzoeken · <b>I</b> tas · <b>J</b> dagboek';}
-document.getElementById('send').onclick=()=>{let v=document.getElementById('say').value.trim();if(!v)return;document.getElementById('say').value='';let reply='Dat is een interessante vraag. Ik weet niet alles, maar blijf nieuwsgierig en kijk goed om je heen.';if(/irina|ijskoningin/i.test(v))reply='Irina is gevaarlijk. Ze verzamelt magische krachten. Hermine lijkt zich vooral zorgen te maken om jou.';else if(/kracht|magie|gave/i.test(v))reply='Je voelt het misschien nog niet, maar er zit iets bijzonders in jou. Geef het tijd.';else if(/zus|familie/i.test(v))reply='Familie… soms zit die dichterbij dan je denkt.';say('Jij: '+v,'De ander denkt even na.\\n\\n'+reply,[['Verder',()=>closeTalk()]]);};
-
-function animate(){requestAnimationFrame(animate);if(started&&!dialogueOpen){let forward=(keys.z||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);let side=(keys.d||keys.arrowright?1:0)-(keys.q||keys.arrowleft?1:0);let speed=keys.shift?.25:.13;let dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed;let dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed;if(keys[' ']&&onGround){jumpVelocity=.23;onGround=false;}player.position.y+=jumpVelocity;jumpVelocity-=.012;if(player.position.y<=0){player.position.y=0;jumpVelocity=0;onGround=true;}player.position.x+=dx;player.position.z+=dz;player.position.x=Math.max(-48,Math.min(48,player.position.x));player.position.z=Math.max(-44,Math.min(44,player.position.z));player.rotation.y=yaw;camera.position.set(player.position.x,player.position.y+2.2,player.position.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;nearest();}renderer.render(scene,camera);}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function addNpc(name,hair,robe,x,z,role,line){const g=character(name,hair,robe);g.position.set(x,0,z);scene.add(g);npcs.push({name,g,role,line});return g}
+addNpc('Hermine',0x68452e,0x503b59,-7,-7,'leerkracht','Luna! Goed dat je er bent. Ik wilde je net iets laten zien in het kasteel.');
+addNpc('Ine',0x9a704a,0x315747,6,5,'vriendin','Hé Luna! Heb je de binnenplaats al gezien?');
+addNpc('Quinn',0xe8d29b,0x6a405d,11,-4,'vriendin','Hoi! Ik ben benieuwd wat we vandaag gaan ontdekken.');
+addNpc('Alma',0x76513b,0x465b77,-17,8,'vriendin','Daar ben je! Zullen we samen rondkijken?');
+addNpc('Tanne',0x4a3027,0x72513c,18,13,'vriendin','Ik hoorde dat er een geheime gang in dit kasteel is.');
+const keys={};let started=false, yaw=0, dragging=false,lastX=0,near=null,shield=false,dialogOpen=false,clock=new THREE.Clock();
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['w','s','q','d','a','e',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='e'&&started)interact();if(e.key.toLowerCase()==='a'&&started){shield=!shield;toast(shield?'Beschermschild actief':'Beschermschild uit');}});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointermove',e=>{if(dragging&&started&&!dialogOpen){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',1900)}
+function openDialog(title,text,choices){dialogOpen=true;$('dtitle').textContent=title;$('dtext').textContent=text;$('answers').innerHTML='';for(const c of choices){const b=document.createElement('button');b.textContent=c.label;b.onclick=()=>{closeDialog();c.run&&c.run()};$('answers').appendChild(b)}$('dialog').style.display='block'}
+function closeDialog(){dialogOpen=false;$('dialog').style.display='none'}
+function interact(){if(dialogOpen){closeDialog();return}if(near){const n=near;if(n.name==='Hermine'){openDialog(n.name,n.line,[{label:'Hoe gaat het?',run:()=>openDialog('Hermine','Met mij gaat het goed, dank je! En met jou?',[{label:'Goed!',run:()=>toast('Hermine glimlacht.')},{label:'Ik ben benieuwd naar het kasteel.',run:()=>openDialog('Hermine','Dan moet je zeker de grote deuren eens bekijken. Er is veel meer dan je op het eerste gezicht ziet.',[{label:'Ik ga kijken',run:()=>toast('Misschien ontdek je iets bijzonders...')}])}])},{label:'Wat gaan we vandaag doen?',run:()=>openDialog('Hermine','Eerst verkennen we de binnenplaats. Daarna laat ik je een lokaal zien waar je veilig kunt oefenen.',[{label:'Leuk!',run:()=>toast('Nieuwe opdracht: verken de binnenplaats.')}])},{label:'Tot straks',run:()=>toast('Hermine: Tot straks, Luna!')}])}else{openDialog(n.name,n.line,[{label:'Hoe gaat het?',run:()=>openDialog(n.name,'Goed eigenlijk! Fijn dat je het vraagt. En met jou?',[{label:'Ook goed',run:()=>toast(n.name+' knikt.')},{label:'Zullen we samen rondkijken?',run:()=>{n.g.userData.follow=true;toast(n.name+' loopt met je mee.')}}])},{label:'Kom je mee?',run:()=>{n.g.userData.follow=true;toast(n.name+' loopt met je mee.')}},{label:'Tot straks',run:()=>toast(n.name+': Tot straks!')}])}}else{openDialog('De grote kasteeldeur','De deuren zijn oud en zwaar. Achter het hout hoor je gedempt geroezemoes.',[{label:'De deuren openen',run:()=>toast('De grote hal is nog niet klaar om te betreden in deze eerste proefversie.')},{label:'Verder verkennen',run:()=>{}}])}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!dialogOpen){let f=0,s=0;if(keys.w)f+=1;if(keys.s)f-=1;if(keys.q)s-=1;if(keys.d)s+=1;const len=Math.hypot(f,s)||1;f/=len;s/=len;const speed=keys.shift?9:5.5;const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;const dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-42,42);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-30,37);if(f||s){player.rotation.y=yaw+Math.atan2(s,f);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.055}}
+for(const n of npcs){if(n.g.userData.follow){const d=dist(n.g.position,player.position);if(d>2.2){const a=Math.atan2(player.position.x-n.g.position.x,player.position.z-n.g.position.z);n.g.position.x+=Math.sin(a)*dt*3.1;n.g.position.z+=Math.cos(a)*dt*3.1;n.g.rotation.y=a}}}
+near=null;let best=3.6;for(const n of npcs){const d=dist(player.position,n.g.position);if(d<best){best=d;near=n}}
+const doorD=Math.hypot(player.position.x,player.position.z+42.5);if(doorD<4&&(!near||doorD<best))near={name:'De grote kasteeldeur'};
+$('hint').textContent=near?'Druk op E om '+(near.name==='De grote kasteeldeur'?'de deur te onderzoeken': 'met '+near.name+' te praten'):'W S Q D = lopen · muis slepen = kijken · E = praten/onderzoeken · A = schild';
+const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*10,6.2,player.position.z-Math.cos(yaw)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,2.0,player.position.z);
+}renderer.render(scene,camera)}
+$('start').onclick=()=>{const name=$('name').value.trim()||'Luna';$('playerLabel').textContent=name+' · Freinet Middenschool';$('intro').style.display='none';$('hud').style.display='flex';started=true;toast('Welkom op Freinet Middenschool, '+name+'!');};
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+camera.position.set(0,7,28);camera.lookAt(0,1,0);animate();
 })();
-</script>
-</body></html>
+</script></body></html>
