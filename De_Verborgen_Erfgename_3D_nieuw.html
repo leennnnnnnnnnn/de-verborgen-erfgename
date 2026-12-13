@@ -5,8 +5,8 @@
 <title>De verborgen erfgename — nieuwe versie</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#fff;font-family:Georgia,serif}
-canvas{display:block;width:100%;height:100%}button,input{font:inherit}button{border:1px solid #d9bd79;background:#d9bd79;color:#172033;padding:11px 17px;border-radius:9px;font-weight:bold;cursor:pointer}button:hover{background:#f0d99e}
-#intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(120deg,#07101beF,#172b43d9);padding:20px}
+canvas{display:block;width:100%;height:100%}button,input{font:inherit}button{position:relative;z-index:20;pointer-events:auto;touch-action:manipulation;border:1px solid #d9bd79;background:#d9bd79;color:#172033;padding:11px 17px;border-radius:9px;font-weight:bold;cursor:pointer}button:hover{background:#f0d99e}
+#intro{position:fixed;inset:0;z-index:9999;pointer-events:auto;display:grid;place-items:center;background:linear-gradient(120deg,#07101beF,#172b43d9);padding:20px}
 .panel{max-width:680px;width:100%;padding:28px;border:1px solid #d9bd79;border-radius:18px;background:#111d2aee;box-shadow:0 20px 70px #0009;text-align:center}
 h1{font-size:clamp(30px,5vw,54px);color:#e8ce8e;margin:8px 0}p{line-height:1.55;color:#e3e7ed}.muted{color:#b9c3cf;font-size:14px}
 #name{background:#0b1420;border:1px solid #9a895f;color:white;padding:11px;border-radius:8px;width:min(280px,100%);margin:8px}
@@ -36,8 +36,19 @@ h1{font-size:clamp(30px,5vw,54px);color:#e8ce8e;margin:8px 0}p{line-height:1.55;
 'use strict';
 const $=id=>document.getElementById(id);
 window.__newGameReady=false;
+window.__startRequested=false;
 const startButton=$('start');
-startButton.addEventListener('click',()=>{if(!window.__newGameReady){const p=$('intro').querySelector('.muted:last-child');p.textContent='De 3D-game is nog niet volledig geladen. Vernieuw de pagina met Ctrl + F5. Als dit blijft gebeuren, stuur dan een screenshot.';}});
+function beginFromButton(){
+  window.__startRequested=true;
+  const name=$('name').value.trim()||'Luna';
+  $('playerLabel').textContent=name+' · Freinet Middenschool';
+  $('intro').style.display='none';
+  $('hud').style.display='flex';
+  const p=$('intro').querySelector('.muted:last-child');
+  if(!window.__newGameReady) toast('De game is nog aan het laden. Als je een leeg scherm ziet, vernieuw de pagina.');
+}
+startButton.addEventListener('pointerup',beginFromButton);
+startButton.addEventListener('click',beginFromButton);
 window.addEventListener('error',e=>{const p=$('intro').querySelector('.muted:last-child');if(p)p.textContent='Er ging iets mis bij het laden van de 3D-game. Fout: '+(e.message||'onbekend')+'. Stuur een screenshot van dit scherm.';});
 if(!window.THREE){$('intro').querySelector('.muted:last-child').textContent='De 3D-bibliotheek kon niet geladen worden. Controleer of je internetverbinding actief is en vernieuw de pagina.';return;}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4c5);scene.fog=new THREE.Fog(0x9bb4c5,45,125);
@@ -99,8 +110,8 @@ const doorD=Math.hypot(player.position.x,player.position.z+42.5);if(doorD<4&&(!n
 $('hint').textContent=near?'Druk op E om '+(near.name==='De grote kasteeldeur'?'de deur te onderzoeken': 'met '+near.name+' te praten'):'W S Q D = lopen · muis slepen = kijken · E = praten/onderzoeken · A = schild';
 const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*10,6.2,player.position.z-Math.cos(yaw)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,2.0,player.position.z);
 }renderer.render(scene,camera)}
-$('start').onclick=()=>{const name=$('name').value.trim()||'Luna';$('playerLabel').textContent=name+' · Freinet Middenschool';$('intro').style.display='none';$('hud').style.display='flex';started=true;toast('Welkom op Freinet Middenschool, '+name+'!');};
+$('start').onclick=()=>{beginFromButton();started=true;toast('Welkom op Freinet Middenschool, '+$('name').value.trim()||'Luna'+'!');};
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-camera.position.set(0,7,28);camera.lookAt(0,1,0);animate();window.__newGameReady=true;
+camera.position.set(0,7,28);camera.lookAt(0,1,0);animate();window.__newGameReady=true;if(window.__startRequested)started=true;
 })();
 </script></body></html>
