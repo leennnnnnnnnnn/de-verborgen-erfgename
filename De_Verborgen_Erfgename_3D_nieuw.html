@@ -35,7 +35,11 @@ h1{font-size:clamp(30px,5vw,54px);color:#e8ce8e;margin:8px 0}p{line-height:1.55;
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-if(!window.THREE){$('intro').querySelector('p').textContent='De 3D-bibliotheek kon niet geladen worden. Vernieuw de pagina of probeer later opnieuw.';return;}
+window.__newGameReady=false;
+const startButton=$('start');
+startButton.addEventListener('click',()=>{if(!window.__newGameReady){const p=$('intro').querySelector('.muted:last-child');p.textContent='De 3D-game is nog niet volledig geladen. Vernieuw de pagina met Ctrl + F5. Als dit blijft gebeuren, stuur dan een screenshot.';}});
+window.addEventListener('error',e=>{const p=$('intro').querySelector('.muted:last-child');if(p)p.textContent='Er ging iets mis bij het laden van de 3D-game. Fout: '+(e.message||'onbekend')+'. Stuur een screenshot van dit scherm.';});
+if(!window.THREE){$('intro').querySelector('.muted:last-child').textContent='De 3D-bibliotheek kon niet geladen worden. Controleer of je internetverbinding actief is en vernieuw de pagina.';return;}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4c5);scene.fog=new THREE.Fog(0x9bb4c5,45,125);
 const camera=new THREE.PerspectiveCamera( sixty(),innerWidth/innerHeight,.1,220);
 function sixty(){return 62}
@@ -97,6 +101,6 @@ const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*10,6.2,player.pos
 }renderer.render(scene,camera)}
 $('start').onclick=()=>{const name=$('name').value.trim()||'Luna';$('playerLabel').textContent=name+' · Freinet Middenschool';$('intro').style.display='none';$('hud').style.display='flex';started=true;toast('Welkom op Freinet Middenschool, '+name+'!');};
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-camera.position.set(0,7,28);camera.lookAt(0,1,0);animate();
+camera.position.set(0,7,28);camera.lookAt(0,1,0);animate();window.__newGameReady=true;
 })();
 </script></body></html>
